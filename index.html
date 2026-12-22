@@ -6,24 +6,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BIP39 Wallet Lab</title>
 <style>
-body{background:#101827;color:white;font-family:tahoma;margin:0;padding:15px}
-main{max-width:650px;margin:auto}
-.box{background:#1b293b;padding:17px;border-radius:13px;margin:15px 0}
-h2{color:#ffad4d;font-size:18px}
-input,textarea,select{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;background:#0d1725;color:white;border:1px solid #52647b;border-radius:8px}
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#eef3fa;font-family:Tahoma;line-height:1.8}
+main{max-width:720px;margin:auto;padding:15px}
+.box{background:#1b293b;border:1px solid #34465e;border-radius:14px;padding:16px;margin:14px 0}
+h1{font-size:23px}
+h2{font-size:17px;color:#ffad4d}
+p{font-size:13px;color:#b9c6d6}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 12px;background:#0d1725;color:white;border:1px solid #50627b;border-radius:8px;font:14px Tahoma}
 textarea{direction:ltr;text-align:left}
-button{padding:12px;background:#ffad4d;border:0;border-radius:8px;margin:5px;font-weight:bold}
-.result{background:#0b1420;padding:12px;border-radius:8px;direction:ltr;text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}
-.info{color:#b9c6d6;font-size:13px}
+button{padding:12px 15px;background:#ffad4d;color:#171717;border:0;border-radius:8px;font-weight:bold;margin:5px;cursor:pointer}
+.result{background:#0b1420;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;font:13px monospace}
+.warning{background:#35291e;padding:12px;border-right:4px solid orange;border-radius:8px;font-size:13px}
 </style>
 </head>
 <body>
 <main>
+
 <h1>BIP39 Wallet Lab</h1>
-<p class="info">ابزار آموزشی تولید و بررسی عبارت‌های آزمایشی</p>
+<p>آزمایشگاه بررسی کیف پول و موجودی بلاکچین</p>
+
+<div class="warning">
+فقط از عبارت‌های آزمایشی استفاده کنید.
+هرگز عبارت بازیابی واقعی یا کلید خصوصی خود را در سایت وارد نکنید.
+برای استعلام موجودی فقط آدرس عمومی لازم است.
+</div>
 
 <div class="box">
-<h2>۱. تولید عبارت بازیابی آزمایشی</h2>
+<h2>۱. تولید عبارت آزمایشی</h2>
 <select id="count">
 <option value="128">۱۲ کلمه</option>
 <option value="256">۲۴ کلمه</option>
@@ -34,7 +44,7 @@ button{padding:12px;background:#ffad4d;border:0;border-radius:8px;margin:5px;fon
 </div>
 
 <div class="box">
-<h2>۲. بررسی BIP39 و استخراج آدرس ETH</h2>
+<h2>۲. اعتبارسنجی و استخراج آدرس ETH</h2>
 <textarea id="phrase" rows="4" placeholder="عبارت آزمایشی انگلیسی"></textarea>
 <input id="pass" type="password" placeholder="Passphrase آزمایشی اختیاری">
 <button id="derive">بررسی و استخراج آدرس</button>
@@ -43,69 +53,123 @@ button{padding:12px;background:#ffad4d;border:0;border-radius:8px;margin:5px;fon
 
 <div class="box">
 <h2>۳. بررسی آدرس عمومی</h2>
-<input id="address" placeholder="آدرس عمومی BTC / ETH / TRON" dir="ltr">
+<input id="address" dir="ltr" placeholder="آدرس عمومی">
 <button id="check">بررسی آدرس</button>
 <div id="checked" class="result">نتیجه</div>
 </div>
 
 <div class="box">
-<h2>وضعیت سیستم</h2>
+<h2>۴. استعلام موجودی کیف پول</h2>
+
+<select id="network">
+<option value="BTC">Bitcoin (BTC)</option>
+<option value="ETH">Ethereum (ETH + USDT)</option>
+<option value="BNB">BNB Smart Chain (BNB + USDT)</option>
+<option value="TRON">TRON (TRX)</option>
+<option value="SOL">Solana (SOL)</option>
+</select>
+
+<input id="wallet" dir="ltr" placeholder="آدرس عمومی کیف پول">
+
+<button id="balance">دریافت موجودی واقعی</button>
+
+<div id="balanceResult" class="result">
+موجودی هنوز بررسی نشده است.
+</div>
+</div>
+
+<div class="box">
+<h2>۵. وضعیت سیستم</h2>
 <div id="status" class="result">در حال بارگذاری...</div>
 </div>
 
-<p class="info">
-فقط از عبارت آزمایشی استفاده کنید.
-عبارت واقعی کیف پول را در سایت وارد نکنید.
-کلید خصوصی نمایش داده نمی‌شود.
-</p>
+<p>نسخه ۴.۰ | BIP39 Wallet Lab</p>
+
 </main>
 
 <script type="module">
+
 const $=id=>document.getElementById(id);
-const out=(id,s)=>$(id).textContent=s;
+const out=(id,text)=>$(id).textContent=text;
 
-let bip, words, eth;
+let bip,words,eth;
 
-try {
- const r=await Promise.all([
+try{
+ const results=await Promise.all([
   import("https://esm.sh/@scure/bip39@1.3.0"),
   import("https://esm.sh/@scure/bip39@1.3.0/wordlists/english"),
   import("https://esm.sh/ethers@6.13.5")
  ]);
- bip=r[0];
- words=r[1].wordlist;
- eth=r[2];
- out("status","سیستم آماده است.");
-} catch(e) {
- out("status","خطا در بارگذاری کتابخانه‌ها. اینترنت را بررسی کنید. "+e);
+ bip=results[0];
+ words=results[1].wordlist;
+ eth=results[2];
+ out("status","موتور رمزنگاری آماده است.");
+}catch(e){
+ out("status","خطای بارگذاری کتابخانه‌ها: "+e);
 }
 
+function fmt(value,decimals){
+ const n=BigInt(value);
+ const base=10n**BigInt(decimals);
+ const whole=n/base;
+ const fraction=(n%base).toString().padStart(decimals,"0");
+ return whole.toString()+"."+fraction.slice(0,6).replace(/0+$/,"");
+}
+
+async function rpc(url,method,params){
+ const r=await fetch(url,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+   jsonrpc:"2.0",id:1,method,params
+  })
+ });
+ if(!r.ok)throw Error("خطای RPC: "+r.status);
+ const j=await r.json();
+ if(j.error)throw Error(j.error.message);
+ return j.result;
+}
+
+/* تولید عبارت آزمایشی */
+
 $("generate").onclick=()=>{
- try {
-  if(!bip) throw Error("کتابخانه بارگذاری نشده");
+ try{
+  if(!bip)throw Error("کتابخانه آماده نیست");
+  const bytes=new Uint8Array(
+   $("count").value==="256"?32:16
+  );
+  crypto.getRandomValues(bytes);
   const phrase=bip.generateMnemonic(
-   words,Number($("count").value)
+   words,$("count").value==="256"?256:128
   );
   $("phrase").value=phrase;
   out("generated",phrase);
- } catch(e) {
-  out("generated","خطا: "+e);
+ }catch(e){
+  out("generated","خطا: "+e.message);
  }
 };
 
+/* کپی عبارت */
+
 $("copy").onclick=async()=>{
- try {
-  await navigator.clipboard.writeText($("generated").textContent);
+ try{
+  await navigator.clipboard.writeText(
+   $("generated").textContent
+  );
   out("generated",$("generated").textContent+"\nکپی شد");
- } catch(e) {
+ }catch(e){
   out("generated","کپی خودکار ممکن نیست.");
  }
 };
 
+/* استخراج آدرس اتریوم */
+
 $("derive").onclick=()=>{
- try {
-  if(!bip||!eth) throw Error("کتابخانه‌ها آماده نیستند");
-  const phrase=$("phrase").value.trim().toLowerCase().replace(/\s+/g," ");
+ try{
+  if(!bip||!eth)throw Error("کتابخانه آماده نیست");
+
+  const phrase=$("phrase").value.trim()
+   .toLowerCase().replace(/\s+/g," ");
 
   if(!bip.validateMnemonic(phrase,words))
    throw Error("عبارت یا Checksum نامعتبر است");
@@ -127,34 +191,165 @@ $("derive").onclick=()=>{
    "\nPrivate key: مخفی"
   );
 
- } catch(e) {
+ }catch(e){
   out("derived","خطا: "+e.message);
  }
 };
+
+/* بررسی قالب آدرس */
 
 $("check").onclick=()=>{
  const a=$("address").value.trim();
 
  if(/^0x[0-9a-fA-F]{40}$/.test(a)){
-  try {
-   out("checked",
-    "EVM address format: VALID\n"+
-    eth.getAddress(a)
-   );
-  } catch(e) {
+  try{
+   out("checked","EVM: VALID\n"+eth.getAddress(a));
+  }catch(e){
    out("checked","ETH checksum نامعتبر است");
   }
  }
  else if(/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)){
-  out("checked","قالب ظاهری TRON سازگار است؛ checksum تأیید نشده.");
+  out("checked","قالب ظاهری TRON سازگار است");
  }
  else if(/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,90}$/.test(a)){
-  out("checked","قالب ظاهری BTC سازگار است؛ checksum تأیید نشده.");
+  out("checked","قالب ظاهری BTC سازگار است");
  }
- else {
-  out("checked","قالب آدرس شناسایی نشد.");
+ else{
+  out("checked","آدرس شناسایی نشد");
  }
 };
+
+/* موجودی بیت کوین */
+
+async function btcBalance(a){
+ const r=await fetch(
+  "https://mempool.space/api/address/"+encodeURIComponent(a)
+ );
+ if(!r.ok)throw Error("خطای Bitcoin API");
+ const d=await r.json();
+ const c=d.chain_stats;
+ const m=d.mempool_stats;
+ const confirmed=BigInt(c.funded_txo_sum)-BigInt(c.spent_txo_sum);
+ const pending=BigInt(m.funded_txo_sum)-BigInt(m.spent_txo_sum);
+ return "BTC تأییدشده: "+fmt(confirmed,8)+
+ "\nتغییرات تأییدنشده: "+fmt(pending,8);
+}
+
+/* موجودی اتریوم و BNB */
+
+async function evmBalance(a,bsc){
+ const url=bsc?
+  "https://bsc-rpc.publicnode.com":
+  "https://ethereum-rpc.publicnode.com";
+
+ const coin=bsc?"BNB":"ETH";
+
+ const raw=await rpc(
+  url,"eth_getBalance",[a,"latest"]
+ );
+
+ let result=coin+": "+fmt(BigInt(raw),18);
+
+ const contract=bsc?
+  "0x55d398326f99059fF775485246999027B3197955":
+  "0xdAC17F958D2ee523a2206206994597C13D831ec7";
+
+ const data="0x70a08231"+
+  a.slice(2).toLowerCase().padStart(64,"0");
+
+ try{
+  const token=await rpc(
+   url,"eth_call",
+   [{to:contract,data},"latest"]
+  );
+  result+="\nUSDT: "+fmt(BigInt(token),6);
+ }catch(e){
+  result+="\nUSDT: دریافت نشد";
+ }
+
+ return result;
+}
+
+/* موجودی ترون */
+
+async function trxBalance(a){
+ const r=await fetch(
+  "https://api.trongrid.io/wallet/getaccount",
+  {
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({address:a,visible:true})
+  }
+ );
+ if(!r.ok)throw Error("خطای TRON API");
+ const d=await r.json();
+ if(!d.address)throw Error("حساب پیدا نشد");
+ return "TRX: "+fmt(d.balance||0,6);
+}
+
+/* موجودی سولانا */
+
+async function solBalance(a){
+ const d=await rpc(
+  "https://api.mainnet-beta.solana.com",
+  "getBalance",
+  [a,{commitment:"confirmed"}]
+ );
+ return "SOL: "+fmt(d.value,9);
+}
+
+/* دکمه استعلام */
+
+$("balance").onclick=async()=>{
+ const a=$("wallet").value.trim();
+ const network=$("network").value;
+
+ if(!a){
+  out("balanceResult","آدرس عمومی را وارد کنید.");
+  return;
+ }
+
+ out("balanceResult","در حال دریافت اطلاعات از بلاکچین...");
+
+ try{
+  let result;
+
+  if(network==="BTC"){
+   if(!/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,90}$/.test(a))
+    throw Error("قالب آدرس BTC نامعتبر است");
+   result=await btcBalance(a);
+  }
+
+  if(network==="ETH"||network==="BNB"){
+   if(!/^0x[0-9a-fA-F]{40}$/.test(a))
+    throw Error("قالب آدرس EVM نامعتبر است");
+   result=await evmBalance(a,network==="BNB");
+  }
+
+  if(network==="TRON"){
+   if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a))
+    throw Error("قالب آدرس TRON نامعتبر است");
+   result=await trxBalance(a);
+  }
+
+  if(network==="SOL"){
+   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a))
+    throw Error("قالب آدرس SOL نامعتبر است");
+   result=await solBalance(a);
+  }
+
+  out("balanceResult",
+   "نتیجه استعلام:\n"+result+
+   "\n\nمنبع: شبکه بلاکچین"
+  );
+
+ }catch(e){
+  out("balanceResult",
+   "استعلام ناموفق:\n"+e.message
+  );
+ }
+};
+
 </script>
 </body>
 </html>
