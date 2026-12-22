@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIP39 Wallet Lab</title>
+<style>
+body{background:#101827;color:white;font-family:tahoma;margin:0;padding:15px}
+main{max-width:650px;margin:auto}
+.box{background:#1b293b;padding:17px;border-radius:13px;margin:15px 0}
+h2{color:#ffad4d;font-size:18px}
+input,textarea,select{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;background:#0d1725;color:white;border:1px solid #52647b;border-radius:8px}
+textarea{direction:ltr;text-align:left}
+button{padding:12px;background:#ffad4d;border:0;border-radius:8px;margin:5px;font-weight:bold}
+.result{background:#0b1420;padding:12px;border-radius:8px;direction:ltr;text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}
+.info{color:#b9c6d6;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>BIP39 Wallet Lab</h1>
+<p class="info">ابزار آموزشی تولید و بررسی عبارت‌های آزمایشی</p>
+
+<div class="box">
+<h2>۱. تولید عبارت بازیابی آزمایشی</h2>
+<select id="count">
+<option value="128">۱۲ کلمه</option>
+<option value="256">۲۴ کلمه</option>
+</select>
+<button id="generate">تولید عبارت</button>
+<div id="generated" class="result">نتیجه</div>
+<button id="copy">کپی عبارت</button>
+</div>
+
+<div class="box">
+<h2>۲. بررسی BIP39 و استخراج آدرس ETH</h2>
+<textarea id="phrase" rows="4" placeholder="عبارت آزمایشی انگلیسی"></textarea>
+<input id="pass" type="password" placeholder="Passphrase آزمایشی اختیاری">
+<button id="derive">بررسی و استخراج آدرس</button>
+<div id="derived" class="result">نتیجه</div>
+</div>
+
+<div class="box">
+<h2>۳. بررسی آدرس عمومی</h2>
+<input id="address" placeholder="آدرس عمومی BTC / ETH / TRON" dir="ltr">
+<button id="check">بررسی آدرس</button>
+<div id="checked" class="result">نتیجه</div>
+</div>
+
+<div class="box">
+<h2>وضعیت سیستم</h2>
+<div id="status" class="result">در حال بارگذاری...</div>
+</div>
+
+<p class="info">
+فقط از عبارت آزمایشی استفاده کنید.
+عبارت واقعی کیف پول را در سایت وارد نکنید.
+کلید خصوصی نمایش داده نمی‌شود.
+</p>
+</main>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const out=(id,s)=>$(id).textContent=s;
+
+let bip, words, eth;
+
+try {
+ const r=await Promise.all([
+  import("https://esm.sh/@scure/bip39@1.3.0"),
+  import("https://esm.sh/@scure/bip39@1.3.0/wordlists/english"),
+  import("https://esm.sh/ethers@6.13.5")
+ ]);
+ bip=r[0];
+ words=r[1].wordlist;
+ eth=r[2];
+ out("status","سیستم آماده است.");
+} catch(e) {
+ out("status","خطا در بارگذاری کتابخانه‌ها. اینترنت را بررسی کنید. "+e);
+}
+
+$("generate").onclick=()=>{
+ try {
+  if(!bip) throw Error("کتابخانه بارگذاری نشده");
+  const phrase=bip.generateMnemonic(
+   words,Number($("count").value)
+  );
+  $("phrase").value=phrase;
+  out("generated",phrase);
+ } catch(e) {
+  out("generated","خطا: "+e);
+ }
+};
+
+$("copy").onclick=async()=>{
+ try {
+  await navigator.clipboard.writeText($("generated").textContent);
+  out("generated",$("generated").textContent+"\nکپی شد");
+ } catch(e) {
+  out("generated","کپی خودکار ممکن نیست.");
+ }
+};
+
+$("derive").onclick=()=>{
+ try {
+  if(!bip||!eth) throw Error("کتابخانه‌ها آماده نیستند");
+  const phrase=$("phrase").value.trim().toLowerCase().replace(/\s+/g," ");
+
+  if(!bip.validateMnemonic(phrase,words))
+   throw Error("عبارت یا Checksum نامعتبر است");
+
+  const mnemonic=eth.Mnemonic.fromPhrase(
+   phrase,$("pass").value
+  );
+
+  const wallet=eth.HDNodeWallet.fromMnemonic(
+   mnemonic,"m/44'/60'/0'/0/0"
+  );
+
+  out("derived",
+   "BIP39: VALID\n"+
+   "Network: Ethereum\n"+
+   "Path: m/44'/60'/0'/0/0\n"+
+   "PUBLIC ADDRESS:\n"+
+   wallet.address+
+   "\nPrivate key: مخفی"
+  );
+
+ } catch(e) {
+  out("derived","خطا: "+e.message);
+ }
+};
+
+$("check").onclick=()=>{
+ const a=$("address").value.trim();
+
+ if(/^0x[0-9a-fA-F]{40}$/.test(a)){
+  try {
+   out("checked",
+    "EVM address format: VALID\n"+
+    eth.getAddress(a)
+   );
+  } catch(e) {
+   out("checked","ETH checksum نامعتبر است");
+  }
+ }
+ else if(/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)){
+  out("checked","قالب ظاهری TRON سازگار است؛ checksum تأیید نشده.");
+ }
+ else if(/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{20,90}$/.test(a)){
+  out("checked","قالب ظاهری BTC سازگار است؛ checksum تأیید نشده.");
+ }
+ else {
+  out("checked","قالب آدرس شناسایی نشد.");
+ }
+};
+</script>
+</body>
+</html>
