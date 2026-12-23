@@ -7,22 +7,45 @@
 <title>BIP39 Wallet Lab Pro</title>
 <style>
 *{box-sizing:border-box}
-body{background:#101827;color:#fff;font-family:Tahoma;margin:0;padding:15px}
+body{
+ background:#101827;color:#fff;font-family:Tahoma;
+ margin:0;padding:15px
+}
 main{max-width:650px;margin:auto}
 h1{text-align:center;color:#fbbf24;font-size:23px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px;margin:14px 0}
+.card{
+ background:#1e293b;border:1px solid #334155;
+ border-radius:14px;padding:16px;margin:14px 0
+}
 h3{color:#fbbf24}
-button{width:100%;padding:15px;border:0;border-radius:10px;background:#f59e0b;font-size:16px;font-weight:bold;margin:8px 0}
+button{
+ width:100%;padding:15px;border:0;border-radius:10px;
+ background:#f59e0b;font-size:16px;font-weight:bold;
+ margin:8px 0;cursor:pointer
+}
 button:disabled{opacity:.5}
-.words{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;direction:ltr}
-.word{background:#101827;padding:10px 2px;text-align:center;border-radius:7px;font-size:13px}
-.result{background:#101827;padding:12px;border-radius:8px;overflow-wrap:anywhere;direction:ltr;line-height:2}
+.words{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:7px;direction:ltr
+}
+.word{
+ background:#101827;padding:10px 2px;
+ text-align:center;border-radius:7px;font-size:13px
+}
+.result{
+ background:#101827;padding:12px;border-radius:8px;
+ overflow-wrap:anywhere;direction:ltr;line-height:2
+}
 .status{font-size:13px;line-height:2;overflow-wrap:anywhere}
-.good{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
+.good{color:#4ade80}
+.bad{color:#f87171}
+.warn{color:#fbbf24}
+.small{font-size:12px;color:#94a3b8;line-height:2}
 </style>
 </head>
 <body>
 <main>
+
 <h1>BIP39 WALLET LAB PRO</h1>
 
 <div class="card">
@@ -32,8 +55,11 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="card">
-<h3>۱. عبارت ۱۲ کلمه‌ای</h3>
+<h3>۱. عبارت ۱۲ کلمه‌ای آزمایشی</h3>
 <div id="words" class="words">در انتظار تولید</div>
+<p class="small">
+این عبارت فقط برای آزمایش است و نباید برای نگهداری سرمایه استفاده شود.
+</p>
 </div>
 
 <div class="card">
@@ -52,17 +78,23 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="card">
-<h3>گزارش خطا</h3>
+<h3>۵. گزارش خطا</h3>
 <div id="error" class="status">بدون خطا</div>
 </div>
+
 </main>
 
 <script type="module">
+
 const $ = id => document.getElementById(id);
+
+const PROXY_BASE_URL =
+"https://bip39-wallet-proxy.onrender.com";
 
 function status(message){
  $("status").textContent=message;
 }
+
 function error(message){
  $("error").textContent=message;
  $("error").className="status bad";
@@ -73,7 +105,12 @@ async function run(){
  const button=$("start");
  button.disabled=true;
 
+ let seed=null;
+ let root=null;
+ let child=null;
+
  $("error").textContent="بدون خطا";
+ $("error").className="status";
  $("words").textContent="در انتظار تولید";
  $("address").textContent="در انتظار تولید";
  $("validation").textContent="در انتظار";
@@ -81,9 +118,12 @@ async function run(){
 
  try{
 
+  if(!window.isSecureContext || !crypto.subtle){
+   throw new Error("صفحه باید با HTTPS اجرا شود.");
+  }
+
   status("۱. بارگذاری Buffer...");
 
-  // ابتدا Buffer را بارگذاری و معرفی می‌کنیم
   const bufferModule=await import(
    "https://esm.sh/buffer@6.0.3"
   );
@@ -91,19 +131,23 @@ async function run(){
   const Buffer=bufferModule.Buffer;
   globalThis.Buffer=Buffer;
 
-  if(!Buffer) throw new Error("Buffer بارگذاری نشد.");
+  if(!Buffer){
+   throw new Error("Buffer بارگذاری نشد.");
+  }
 
-  status("۲. بارگذاری کتابخانه BIP39...");
+  status("۲. بارگذاری BIP39...");
 
   const bip39=await import(
    "https://esm.sh/bip39@3.1.0?bundle"
   );
 
-  status("۳. بارگذاری کتابخانه‌های بیت‌کوین...");
+  status("۳. بارگذاری کتابخانه‌های Bitcoin...");
 
-  const ecc=await import(
-   "https://esm.sh/tiny-secp256k1@2.2.3?bundle"
+  const eccModule=await import(
+   "https://esm.sh/tiny-secp256k1@2.2.3"
   );
+
+  const ecc=eccModule.default||eccModule;
 
   const bip32Module=await import(
    "https://esm.sh/bip32@4.0.0?bundle"
@@ -113,15 +157,20 @@ async function run(){
    "https://esm.sh/bitcoinjs-lib@6.1.7?bundle"
   );
 
-  // تولید عبارت آزمایشی
+  if(!bip39.entropyToMnemonic ||
+     !bip39.validateMnemonic ||
+     !bip39.mnemonicToSeed){
+   throw new Error("کتابخانه BIP39 ناقص است.");
+  }
+
   status("۴. تولید عبارت آزمایشی...");
 
   const entropy=new Uint8Array(16);
   crypto.getRandomValues(entropy);
 
   const mnemonic=bip39.entropyToMnemonic(entropy);
-
   const words=mnemonic.split(" ");
+
   $("words").replaceChildren();
 
   words.forEach((word,i)=>{
@@ -131,10 +180,10 @@ async function run(){
    $("words").appendChild(el);
   });
 
-  // اعتبارسنجی
-  status("۵. بررسی استاندارد BIP39...");
+  status("۵. اعتبارسنجی BIP39...");
 
-  if(!bip39.validateMnemonic(mnemonic)){
+  if(words.length!==12 ||
+     !bip39.validateMnemonic(mnemonic)){
    throw new Error("Checksum نامعتبر است.");
   }
 
@@ -143,23 +192,20 @@ async function run(){
 
   $("validation").className="status good";
 
-  // مشتق‌سازی آدرس
   status("۶. ساخت آدرس عمومی بیت‌کوین...");
 
   bitcoin.initEccLib(ecc);
 
   const bip32=bip32Module.BIP32Factory(ecc);
 
-  const seed=await bip39.mnemonicToSeed(mnemonic);
+  seed=await bip39.mnemonicToSeed(mnemonic);
 
-  const root=bip32.fromSeed(
+  root=bip32.fromSeed(
    Buffer.from(seed),
    bitcoin.networks.bitcoin
   );
 
-  const child=root.derivePath(
-   "m/84'/0'/0'/0/0"
-  );
+  child=root.derivePath("m/84'/0'/0'/0/0");
 
   const payment=bitcoin.payments.p2wpkh({
    pubkey:Buffer.from(child.publicKey),
@@ -167,46 +213,73 @@ async function run(){
   });
 
   if(!payment.address){
-   throw new Error("آدرس ساخته نشد.");
+   throw new Error("ساخت آدرس ناموفق بود.");
   }
 
   const address=payment.address;
+
   $("address").textContent=address;
 
-  // حذف ارجاع متغیرهای حساس
-  root.dispose?.();
-  child.dispose?.();
+  status("۷. اتصال به سرور واسط Render...");
 
-  // استعلام موجودی
-  status("۷. بررسی موجودی آدرس...");
+  const controller=new AbortController();
 
-  const response=await fetch(
-   "https://blockstream.info/api/address/"+
-   encodeURIComponent(address)
-  );
+  const timeout=setTimeout(()=>{
+   controller.abort();
+  },45000);
+
+  let response;
+
+  try{
+
+   response=await fetch(
+    PROXY_BASE_URL+
+    "/api/btc/address/"+
+    encodeURIComponent(address),
+    {
+     method:"GET",
+     headers:{"Accept":"application/json"},
+     signal:controller.signal,
+     cache:"no-store"
+    }
+   );
+
+  }finally{
+   clearTimeout(timeout);
+  }
 
   if(!response.ok){
    throw new Error(
-    "خطای سرویس موجودی: "+response.status
+    "خطای سرور واسط HTTP "+response.status
    );
   }
 
   const data=await response.json();
 
-  const confirmed=
-   (data.chain_stats.funded_txo_sum||0)-
-   (data.chain_stats.spent_txo_sum||0);
+  if(data.success!==true){
+   throw new Error(
+    data.error||"پاسخ سرور نامعتبر است."
+   );
+  }
 
-  const pending=
-   (data.mempool_stats.funded_txo_sum||0)-
-   (data.mempool_stats.spent_txo_sum||0);
+  const confirmed=Number(data.confirmed_satoshi);
+  const pending=Number(data.unconfirmed_satoshi);
+  const total=Number(data.balance_satoshi);
 
-  const total=confirmed+pending;
+  if(![confirmed,pending,total].every(Number.isFinite)){
+   throw new Error("اطلاعات موجودی نامعتبر است.");
+  }
+
+  if(confirmed+pending!==total){
+   throw new Error("مقادیر موجودی با یکدیگر سازگار نیستند.");
+  }
 
   $("balance").textContent=
    "موجودی تأییدشده: "+
    (confirmed/1e8).toFixed(8)+
-   " BTC | موجودی کل: "+
+   " BTC | تأییدنشده: "+
+   (pending/1e8).toFixed(8)+
+   " BTC | مجموع: "+
    (total/1e8).toFixed(8)+" BTC";
 
   $("balance").className=
@@ -216,15 +289,28 @@ async function run(){
 
  }catch(e){
 
-  error(e.message||String(e));
-  status("اجرای آزمایش با خطا متوقف شد.");
+  const message=e.name==="AbortError"
+   ?"مهلت اتصال به سرور تمام شد."
+   :(e.message||String(e));
+
+  error(message);
+  status("اجرای آزمایش متوقف شد.");
 
  }finally{
+
+  try{
+   child?.dispose?.();
+   root?.dispose?.();
+   seed?.fill(0);
+  }catch(e){}
+
   button.disabled=false;
  }
+
 }
 
 $("start").addEventListener("click",run);
+
 </script>
 </body>
 </html>
