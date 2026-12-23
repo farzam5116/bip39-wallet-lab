@@ -3,415 +3,319 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BIP39 Wallet Lab Pro</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0d1726;color:#eef3fa;font-family:Tahoma,Arial;padding:14px}
-main{max-width:850px;margin:auto}
-h2{color:#ffad42;text-align:center}
-.card{background:#1b293b;border:1px solid #34465d;border-radius:13px;padding:16px;margin:14px 0}
-input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:8px;font-size:14px}
-input,select{background:#101a29;color:white;border:1px solid #506079}
-button{background:#f6a33b;color:#171717;font-weight:bold;border:0;cursor:pointer}
+body{
+ margin:0;background:#101827;color:#f1f5f9;
+ font-family:Tahoma,Arial,sans-serif;padding:16px;
+}
+.container{max-width:650px;margin:auto}
+header{text-align:center;padding:20px 5px}
+h1{font-size:23px;color:#f59e0b}
+.sub{color:#94a3b8;font-size:13px}
+.card{
+ background:#1e293b;border:1px solid #334155;
+ border-radius:14px;padding:17px;margin:14px 0;
+}
+h3{font-size:16px;color:#fbbf24}
+button{
+ width:100%;padding:15px;border:0;border-radius:10px;
+ background:#f59e0b;color:#111827;font-size:16px;
+ font-weight:bold;cursor:pointer;margin-top:10px;
+}
 button:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.stat{background:#101a29;padding:12px;border-radius:9px;overflow-wrap:anywhere}
-.stat b{color:#ffb44d}
-.green{color:#6de5a0}
-.red{color:#ff7777}
-small{color:#aab6c7}
-.tx{background:#101a29;padding:12px;margin:9px 0;border-radius:9px;overflow-wrap:anywhere}
-.tx a{color:#64b9ff}
-.muted{color:#aab6c7}
-#status{margin:10px 0}
+.secondary{background:#334155;color:white}
+#words{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:8px;direction:ltr;
+}
+.word{
+ background:#0f172a;padding:10px 4px;
+ border-radius:7px;text-align:center;font-size:13px;
+}
+.result{
+ background:#0f172a;padding:12px;border-radius:8px;
+ overflow-wrap:anywhere;direction:ltr;
+ font-size:13px;line-height:1.8;
+}
+.status{color:#cbd5e1;font-size:13px;line-height:2}
+.good{color:#4ade80}
+.bad{color:#f87171}
+.warn{color:#fbbf24}
+.small{font-size:11px;color:#94a3b8;line-height:2}
 </style>
 </head>
 <body>
-<main>
+<div class="container">
 
-<h2>🔐 BIP39 WALLET LAB PRO</h2>
-<p style="text-align:center">Multi-chain Wallet Explorer</p>
+<header>
+<h1>BIP39 WALLET LAB PRO</h1>
+<div class="sub">آزمایشگاه تولید و اعتبارسنجی کیف پول بیت‌کوین</div>
+</header>
 
 <div class="card">
-<h3>۱. انتخاب شبکه</h3>
-<select id="network">
-<option value="btc">Bitcoin</option>
-<option value="eth">Ethereum</option>
-<option value="bnb">BNB Chain</option>
-<option value="trx">TRON</option>
-<option value="sol">Solana</option>
-</select>
-<input id="address" dir="ltr" placeholder="Public Wallet Address">
-<button id="check">بررسی کامل کیف پول</button>
-<div id="status"></div>
+<h3>اجرای خودکار تمام مراحل</h3>
+<p class="status">با فشردن دکمه، یک عبارت آزمایشی تولید و سپس اعتبارسنجی و آدرس عمومی آن ساخته می‌شود. در پایان موجودی همان آدرس بررسی خواهد شد.</p>
+<button id="start">شروع خودکار همه مراحل</button>
+<button class="secondary" id="copyAll" disabled>کپی عبارت آزمایشی</button>
+<div id="progress" class="status">آماده شروع</div>
 </div>
 
 <div class="card">
-<h3>۲. خلاصه دارایی‌ها</h3>
-<div class="grid" id="summary">
-<div class="stat">وضعیت: <b>منتظر آدرس</b></div>
-</div>
-<h3>ارزش تقریبی دارایی</h3>
-<div class="stat" id="total">0 USD</div>
+<h3>۱. عبارت بازیابی ۱۲ کلمه‌ای</h3>
+<div id="words" class="result">هنوز تولید نشده است</div>
 </div>
 
 <div class="card">
-<h3>۳. تعداد تراکنش‌ها</h3>
-<div class="grid" id="counts"></div>
-<small>تعدادها مطابق پوشش API هر شبکه هستند؛ تعداد نتایج اخیر را نباید با کل تاریخچه اشتباه گرفت.</small>
+<h3>۲. اعتبارسنجی BIP39</h3>
+<div id="validation" class="status">در انتظار اجرا</div>
 </div>
 
 <div class="card">
-<h3>۴. تاریخچه تراکنش‌ها</h3>
-<div id="history">هنوز بررسی انجام نشده است.</div>
+<h3>۳. آدرس عمومی بیت‌کوین</h3>
+<div id="address" class="result">در انتظار تولید</div>
+<button class="secondary" id="copyAddress" disabled>کپی آدرس عمومی</button>
 </div>
 
 <div class="card">
-<h3>۵. امنیت</h3>
-<p class="green">✓ فقط آدرس عمومی دریافت می‌شود.</p>
-<p class="green">✓ هیچ تراکنشی ارسال یا امضا نمی‌شود.</p>
-<p class="green">✓ کلید خصوصی دریافت نمی‌شود.</p>
-<p class="red">⚠ عبارت بازیابی واقعی را وارد نکن.</p>
+<h3>۴. موجودی بیت‌کوین</h3>
+<div id="balance" class="status">در انتظار بررسی</div>
 </div>
 
-<p style="text-align:center"><small>BIP39 Wallet Lab Pro</small></p>
-</main>
+<div class="card">
+<h3>وضعیت سیستم</h3>
+<div id="system" class="status">سیستم آماده است.</div>
+</div>
 
-<script>
-const $=id=>document.getElementById(id);
+<div class="card">
+<div class="small">
+نکات امنیتی:
+<br>
+• عبارت تولیدشده فقط در مرورگر پردازش می‌شود.
+<br>
+• عبارت بازیابی به سرویس موجودی ارسال نمی‌شود.
+<br>
+• برای بررسی موجودی، فقط آدرس عمومی به سرویس Blockstream ارسال می‌شود.
+<br>
+• این نسخه برای آزمایش است؛ از عبارت تولیدشده برای نگهداری سرمایه استفاده نکنید.
+</div>
+</div>
 
-const RPC={
-eth:'https://ethereum-rpc.publicnode.com',
-bnb:'https://bsc-rpc.publicnode.com',
-sol:'https://api.mainnet-beta.solana.com'
-};
+</div>
 
-const CONTRACT={
-eth:'0xdAC17F958D2ee523a2206206994597C13D831ec7',
-bnb:'0x55d398326f99059fF775485246999027B3197955',
-trx:'TXLAQ63Xg1NAzckPwKHvzw7CSEmLMEqcdj',
-sol:'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
-};
+<script type="module">
+import * as bip39 from
+"https://esm.sh/bip39@3.1.0";
 
-const EXPLORER={
-btc:'https://mempool.space/tx/',
-eth:'https://etherscan.io/tx/',
-bnb:'https://bscscan.com/tx/',
-trx:'https://tronscan.org/#/transaction/',
-sol:'https://solscan.io/tx/'
-};
+import { BIP32Factory } from
+"https://esm.sh/bip32@4.0.0";
 
-let prices={};
+import * as ecc from
+"https://esm.sh/tiny-secp256k1@2.2.3";
 
-async function getJSON(url,options={}){
- const r=await fetch(url,options);
- if(!r.ok)throw Error('HTTP '+r.status);
- return r.json();
+import * as bitcoin from
+"https://esm.sh/bitcoinjs-lib@6.1.7";
+
+import { Buffer } from
+"https://esm.sh/buffer@6.0.3";
+
+globalThis.Buffer = Buffer;
+
+const bip32 = BIP32Factory(ecc);
+
+const $ = id => document.getElementById(id);
+
+let currentMnemonic = "";
+let currentAddress = "";
+
+function progress(message){
+ $("progress").textContent = message;
 }
 
-async function rpc(net,method,params){
- const d=await getJSON(RPC[net],{
- method:'POST',
- headers:{'Content-Type':'application/json'},
- body:JSON.stringify({
- jsonrpc:'2.0',id:1,method,params
- })
- });
- if(d.error)throw Error(d.error.message);
- return d.result;
+function system(message, cls=""){
+ $("system").innerHTML = "";
+ const span=document.createElement("span");
+ span.className=cls;
+ span.textContent=message;
+ $("system").appendChild(span);
 }
 
-function valid(net,a){
- if(net==='btc')
- return /^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/.test(a);
- if(net==='eth'||net==='bnb')
- return /^0x[a-fA-F0-9]{40}$/.test(a);
- if(net==='trx')
- return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a);
- if(net==='sol')
- return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
- return false;
-}
-
-function stat(name,value){
- const d=document.createElement('div');
- d.className='stat';
- const b=document.createElement('b');
- b.textContent=name;
- const p=document.createElement('p');
- p.textContent=value;
- d.append(b,p);
- $('summary').append(d);
-}
-
-function count(name,value){
- const d=document.createElement('div');
- d.className='stat';
- d.textContent=name+': '+value;
- $('counts').append(d);
-}
-
-function transaction(title,hash,net,date='',amount=''){
- const d=document.createElement('div');
- d.className='tx';
-
- const h=document.createElement('b');
- h.textContent=title;
-
- const p=document.createElement('p');
- p.textContent='Hash: '+hash;
-
- const info=document.createElement('small');
- info.textContent=(date?'تاریخ: '+date+' | ':'')+
- (amount?'مقدار: '+amount:'');
- 
- const a=document.createElement('a');
- a.href=EXPLORER[net]+hash;
- a.target='_blank';
- a.rel='noopener noreferrer';
- a.textContent='مشاهده تراکنش';
-
- d.append(h,p,info,document.createElement('br'),a);
- $('history').append(d);
-}
-
-async function getPrices(){
- const d=await getJSON(
- 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,tron,solana,tether&vs_currencies=usd'
- );
- return d;
-}
-
-function usd(amount,price){
- return Number(amount)*Number(price||0);
-}
-
-function money(n){
- return '$'+Number(n).toLocaleString('en-US',{
- maximumFractionDigits:4
+function showWords(words){
+ $("words").innerHTML="";
+ words.forEach((word,index)=>{
+   const div=document.createElement("div");
+   div.className="word";
+   div.textContent=(index+1)+". "+word;
+   $("words").appendChild(div);
  });
 }
 
-async function bitcoin(a){
- const base='https://blockstream.info/api';
- const [info,txs]=await Promise.all([
- getJSON(base+'/address/'+encodeURIComponent(a)),
- getJSON(base+'/address/'+encodeURIComponent(a)+'/txs')
- ]);
-
- const c=info.chain_stats;
- const m=info.mempool_stats;
- const sats=c.funded_txo_sum-c.spent_txo_sum+
- m.funded_txo_sum-m.spent_txo_sum;
- const balance=sats/1e8;
-
- stat('BTC',balance.toFixed(8));
- const txcount=c.tx_count+m.tx_count;
- count('کل تراکنش‌های ثبت‌شده',txcount);
- count('تراکنش‌های نمایش داده‌شده',txs.length);
-
- for(const tx of txs){
- const incoming=tx.vout.reduce((s,v)=>s+(v.scriptpubkey_address===a?v.value:0),0);
- const outgoing=tx.vin.reduce((s,v)=>s+(v.prevout?.scriptpubkey_address===a?v.prevout.value:0),0);
- const amount=(incoming-outgoing)/1e8;
- const date=tx.status.block_time?
- new Date(tx.status.block_time*1000).toLocaleString('fa-IR'):'در انتظار تأیید';
- transaction(amount>=0?'دریافت':'ارسال',tx.txid,'btc',date,Math.abs(amount)+' BTC');
+async function generate(){
+ // تولید ۱۲ کلمه با ۱۲۸ بیت آنتروپی امن
+ if(!globalThis.crypto?.getRandomValues){
+   throw new Error("مولد تصادفی امن مرورگر در دسترس نیست.");
  }
 
- return usd(balance,prices.bitcoin.usd);
+ currentMnemonic=bip39.generateMnemonic(128);
+
+ if(currentMnemonic.trim().split(/\s+/).length!==12){
+   throw new Error("تعداد کلمات صحیح نیست.");
+ }
+
+ showWords(currentMnemonic.split(" "));
+
+ $("copyAll").disabled=false;
+ progress("عبارت آزمایشی تولید شد.");
 }
 
-async function evm(net,a){
- const native=await rpc(net,'eth_getBalance',[a,'latest']);
- const symbol=net==='eth'?'ETH':'BNB';
- const balance=Number(BigInt(native))/1e18;
+function validate(){
+ const valid=bip39.validateMnemonic(currentMnemonic);
 
- stat(symbol,balance.toFixed(8));
+ if(!valid){
+   $("validation").textContent="اعتبارسنجی ناموفق";
+   $("validation").className="status bad";
+   throw new Error("عبارت از آزمون BIP39 عبور نکرد.");
+ }
 
- const raw=await rpc(net,'eth_call',[{
- to:CONTRACT[net],
- data:'0x70a08231'+a.slice(2).toLowerCase().padStart(64,'0')
- },'latest']);
+ $("validation").textContent=
+ "تأیید شد: ۱۲ کلمه و Checksum معتبر BIP39";
 
- const decimals=net==='eth'?6:18;
- const usdt=Number(BigInt(raw))/10**decimals;
- stat('USDT',usdt.toFixed(6));
+ $("validation").className="status good";
+ progress("اعتبارسنجی موفق بود.");
+}
 
- const blockCount=await rpc(net,'eth_getTransactionCount',[a,'latest']);
- count('Nonce (تراکنش‌های خروجی عادی)',parseInt(blockCount,16));
+async function deriveAddress(){
+ const seed=bip39.mnemonicToSeedSync(currentMnemonic);
 
- let total=usd(usdt,prices.tether.usd)+
- usd(balance,net==='eth'?prices.ethereum.usd:prices.binancecoin.usd);
+ const root=bip32.fromSeed(
+   Buffer.from(seed),
+   bitcoin.networks.bitcoin
+ );
 
- // تاریخچه از Blockscout
- const host=net==='eth'?
- 'https://eth.blockscout.com':
- 'https://bnb.blockscout.com';
+ // مسیر استاندارد BIP84 برای بیت‌کوین
+ const child=root.derivePath(
+   "m/84'/0'/0'/0/0"
+ );
+
+ const payment=bitcoin.payments.p2wpkh({
+   pubkey:Buffer.from(child.publicKey),
+   network:bitcoin.networks.bitcoin
+ });
+
+ if(!payment.address){
+   throw new Error("ساخت آدرس ناموفق بود.");
+ }
+
+ currentAddress=payment.address;
+ $("address").textContent=currentAddress;
+ $("copyAddress").disabled=false;
+
+ // حذف ارجاعات کلید خصوصی و بذر از این مرحله
+ root.destroy();
+ child.destroy();
+
+ progress("آدرس عمومی با موفقیت ساخته شد.");
+}
+
+async function checkBalance(){
+ $("balance").textContent="در حال بررسی موجودی...";
+
+ const url=
+ "https://blockstream.info/api/address/"+
+ encodeURIComponent(currentAddress);
+
+ const response=await fetch(url);
+
+ if(!response.ok){
+   throw new Error("سرویس بررسی موجودی پاسخ نداد.");
+ }
+
+ const data=await response.json();
+
+ const confirmed=
+ (data.chain_stats.funded_txo_sum||0)-
+ (data.chain_stats.spent_txo_sum||0);
+
+ const pending=
+ (data.mempool_stats.funded_txo_sum||0)-
+ (data.mempool_stats.spent_txo_sum||0);
+
+ const total=confirmed+pending;
+ const btc=total/100000000;
+
+ $("balance").innerHTML="";
+
+ const lines=[
+   "موجودی تأییدشده: "+(confirmed/100000000).toFixed(8)+" BTC",
+   "تغییرات تأییدنشده: "+(pending/100000000).toFixed(8)+" BTC",
+   "موجودی کل: "+btc.toFixed(8)+" BTC",
+   "منبع: Blockstream"
+ ];
+
+ lines.forEach(line=>{
+   const div=document.createElement("div");
+   div.textContent=line;
+   $("balance").appendChild(div);
+ });
+
+ const state=document.createElement("div");
+ state.className=total>0?"good":"warn";
+ state.textContent=total>0?
+ "موجودی غیرصفر مشاهده شد.":
+ "موجودی این آدرس صفر است.";
+ $("balance").appendChild(state);
+
+ progress("بررسی موجودی تمام شد.");
+}
+
+async function runAll(){
+ const button=$("start");
+ button.disabled=true;
+
+ $("validation").textContent="در انتظار";
+ $("address").textContent="در انتظار تولید";
+ $("balance").textContent="در انتظار بررسی";
 
  try{
- const [data,tokenData]=await Promise.all([
- getJSON(host+'/api/v2/addresses/'+a+'/transactions'),
- getJSON(host+'/api/v2/addresses/'+a+'/token-transfers?type=ERC-20')
- ]);
+   system("شروع آزمایش...");
+   progress("مرحله ۱: تولید عبارت");
 
- const txs=data.items||[];
- const tokens=tokenData.items||[];
+   await generate();
 
- count('تراکنش‌های عادی دریافت‌شده',txs.length);
- count('انتقال‌های توکن دریافت‌شده',tokens.length);
+   progress("مرحله ۲: اعتبارسنجی");
+   validate();
 
- for(const tx of txs.slice(0,10)){
- const hash=tx.hash;
- const value=tx.value?Number(BigInt(tx.value))/1e18:0;
- const date=tx.timestamp||'';
- transaction('تراکنش '+symbol,hash,net,date,value+' '+symbol);
- }
+   progress("مرحله ۳: مشتق‌سازی آدرس");
+   await deriveAddress();
 
- for(const tx of tokens.slice(0,10)){
- transaction(
- 'انتقال توکن '+(tx.token?.symbol||'Token'),
- tx.transaction_hash,net,
- tx.timestamp||'',
- tx.total?.value||''
- );
- }
- }catch(e){
- count('تاریخچه', 'سرویس اکسپلورر در دسترس نیست');
- }
+   progress("مرحله ۴: بررسی موجودی");
+   await checkBalance();
 
- return total;
-}
+   system("تمام مراحل با موفقیت اجرا شدند.","good");
 
-async function tron(a){
- const base='https://api.trongrid.io/v1/accounts/'+encodeURIComponent(a);
-
- const [account,txs,tokens]=await Promise.all([
- getJSON(base),
- getJSON(base+'/transactions?limit=20&only_confirmed=true'),
- getJSON(base+'/transactions/trc20?limit=20&only_confirmed=true')
- ]);
-
- const info=account.data?.[0]||{};
- const trx=(Number(info.balance||0))/1e6;
-
- stat('TRX',trx.toFixed(6));
-
- let usdt=0;
- for(const token of info.trc20||[]){
- if(token[CONTRACT.trx]!==undefined)
- usdt+=Number(token[CONTRACT.trx])/1e6;
- }
- stat('USDT TRC20',usdt.toFixed(6));
-
- const list=txs.data||[];
- const tokenList=(tokens.data||[]).filter(t=>t.type==='Transfer');
-
- count('تراکنش‌های عادی اخیر',list.length);
- count('انتقال‌های توکن اخیر',tokenList.length);
-
- for(const tx of list.slice(0,10)){
- const hash=tx.txID;
- const date=tx.block_timestamp?
- new Date(tx.block_timestamp).toLocaleString('fa-IR'):'';
- transaction('تراکنش TRON',hash,'trx',date);
- }
-
- for(const tx of tokenList.slice(0,10)){
- transaction(
- 'انتقال '+(tx.token_info?.symbol||'Token'),
- tx.transaction_id,'trx',
- tx.block_timestamp?new Date(tx.block_timestamp).toLocaleString('fa-IR'):'',
- tx.value||''
- );
- }
-
- return usd(trx,prices.tron.usd)+usd(usdt,prices.tether.usd);
-}
-
-async function solana(a){
- const [native,tokens,sigs]=await Promise.all([
- rpc('sol','getBalance',[a]),
- rpc('sol','getTokenAccountsByOwner',[
- a,{mint:CONTRACT.sol},{encoding:'jsonParsed'}
- ]),
- rpc('sol','getSignaturesForAddress',[a,{limit:20}])
- ]);
-
- const sol=native.value/1e9;
- stat('SOL',sol.toFixed(9));
-
- let usdt=0;
- for(const item of tokens.value||[]){
- const amount=item.account.data.parsed.info.tokenAmount;
- usdt+=Number(amount.uiAmountString||0);
- }
-
- stat('USDT SPL',usdt.toFixed(6));
-
- count('تراکنش‌های اخیر دریافت‌شده',sigs.length);
- count('تعداد کل تاریخچه','در این API محدود به صفحه اخیر است');
-
- for(const tx of sigs){
- transaction(
- tx.err?'تراکنش ناموفق':'تراکنش ثبت‌شده',
- tx.signature,'sol',
- tx.blockTime?
- new Date(tx.blockTime*1000).toLocaleString('fa-IR'):'',
- tx.confirmationStatus||''
- );
- }
-
- return usd(sol,prices.solana.usd)+usd(usdt,prices.tether.usd);
-}
-
-$('check').addEventListener('click',async()=>{
- const net=$('network').value;
- const a=$('address').value.trim();
-
- $('summary').innerHTML='';
- $('counts').innerHTML='';
- $('history').innerHTML='';
- $('total').textContent='در حال محاسبه...';
- $('status').textContent='';
-
- if(!valid(net,a)){
- $('status').innerHTML='<p class="red">آدرس با شبکه انتخاب‌شده مطابقت ندارد.</p>';
- $('total').textContent='---';
- return;
- }
-
- $('check').disabled=true;
- $('check').textContent='در حال بررسی...';
-
- try{
- $('status').textContent='در حال دریافت قیمت‌ها...';
- prices=await getPrices();
-
- $('status').textContent='در حال بررسی شبکه و تراکنش‌ها...';
-
- let total=0;
-
- if(net==='btc')total=await bitcoin(a);
- if(net==='eth'||net==='bnb')total=await evm(net,a);
- if(net==='trx')total=await tron(a);
- if(net==='sol')total=await solana(a);
-
- $('total').textContent=money(total);
-
- $('status').innerHTML=
- '<p class="green">بررسی اطلاعات انجام شد.</p>'+
- '<small>ارزش دلاری تقریبی است و ممکن است با قیمت بازار اختلاف داشته باشد.</small>';
-
- }catch(e){
- $('status').innerHTML=
- '<p class="red">خطا: '+e.message+'</p>'+
- '<small>اتصال اینترنت، محدودیت API یا دسترسی سرویس را بررسی کن.</small>';
- $('total').textContent='اطلاعات کامل دریافت نشد';
+ }catch(error){
+   progress("اجرای مراحل متوقف شد.");
+   system(error.message,"bad");
  }finally{
- $('check').disabled=false;
- $('check').textContent='بررسی کامل کیف پول';
+   button.disabled=false;
+ }
+}
+
+$("start").addEventListener("click",runAll);
+
+$("copyAll").addEventListener("click",async()=>{
+ if(currentMnemonic){
+   await navigator.clipboard.writeText(currentMnemonic);
+   progress("عبارت کپی شد.");
+ }
+});
+
+$("copyAddress").addEventListener("click",async()=>{
+ if(currentAddress){
+   await navigator.clipboard.writeText(currentAddress);
+   progress("آدرس کپی شد.");
  }
 });
 </script>
