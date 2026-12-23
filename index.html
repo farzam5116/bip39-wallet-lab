@@ -4,83 +4,129 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BIP39 Wallet Lab Pro</title>
+<title>Bitcoin Recovery Scanner</title>
 <style>
 *{box-sizing:border-box}
-body{background:#101827;color:#fff;font-family:Tahoma;margin:0;padding:15px}
-main{max-width:650px;margin:auto}
-h1{text-align:center;color:#fbbf24;font-size:23px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px;margin:14px 0}
-h3{color:#fbbf24}
-button{width:100%;padding:15px;border:0;border-radius:10px;background:#f59e0b;font-size:16px;font-weight:bold;margin:8px 0}
+body{margin:0;padding:15px;background:#101827;color:#f1f5f9;font-family:Tahoma}
+main{max-width:750px;margin:auto}
+h2{text-align:center;color:#f59e0b}
+.card{background:#1e293b;padding:17px;border-radius:13px;margin:14px 0}
+textarea,input{width:100%;padding:13px;background:#0f172a;color:white;border:1px solid #475569;border-radius:8px;font-size:15px}
+textarea{min-height:95px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:9px;background:#f59e0b;font-weight:bold;font-size:15px}
 button:disabled{opacity:.5}
-.words{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;direction:ltr}
-.word{background:#101827;padding:10px 2px;text-align:center;border-radius:7px;font-size:13px}
-.result{background:#101827;padding:12px;border-radius:8px;overflow-wrap:anywhere;direction:ltr;line-height:2}
-.status{font-size:13px;line-height:2;overflow-wrap:anywhere}
-.good{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
+.status{background:#0f172a;padding:12px;border-radius:8px;line-height:2;overflow-wrap:anywhere}
+.good{color:#4ade80}
+.bad{color:#f87171}
+.warn{color:#fbbf24}
+.small{font-size:12px;line-height:2;color:#cbd5e1}
+table{width:100%;border-collapse:collapse;font-size:12px;direction:ltr}
+td,th{padding:9px;border-bottom:1px solid #475569;text-align:left;overflow-wrap:anywhere}
+th{color:#fbbf24}
+a{color:#60a5fa}
 </style>
 </head>
 <body>
 <main>
 
-<h1>BIP39 WALLET LAB PRO</h1>
+<h2>BITCOIN RECOVERY SCANNER</h2>
 
 <div class="card">
-<h3>اجرای خودکار آزمایش</h3>
-<button id="start">شروع خودکار همه مراحل</button>
+<h3>عبارت بازیابی خودت</h3>
+<textarea id="phrase" placeholder="۱۲ کلمه انگلیسی را با فاصله وارد کن"></textarea>
+<div class="small">
+عبارت فقط در مرورگر پردازش می‌شود. آن را در هیچ سایت یا گفتگویی منتشر نکن.
+</div>
+</div>
+
+<div class="card">
+<h3>تنظیمات بررسی</h3>
+<label>تعداد آدرس برای هر مسیر:</label>
+<input id="count" type="number" min="1" max="30" value="10">
+<div class="small">
+شش مسیر بررسی می‌شود: دریافت و تغییر در BIP44، BIP49 و BIP84.
+حداکثر ۳۰ آدرس در هر مسیر.
+</div>
+<button id="scan">شروع بررسی کیف پول خودم</button>
+</div>
+
+<div class="card">
+<h3>وضعیت عملیات</h3>
 <div id="status" class="status">آماده اجرا</div>
 </div>
 
 <div class="card">
-<h3>۱. عبارت ۱۲ کلمه‌ای آزمایشی</h3>
-<div id="words" class="words">در انتظار تولید</div>
+<h3>نتایج</h3>
+<div id="summary" class="status">هنوز بررسی انجام نشده است.</div>
+<div id="results"></div>
 </div>
 
-<div class="card">
-<h3>۲. اعتبارسنجی BIP39</h3>
-<div id="validation" class="status">در انتظار</div>
-</div>
-
-<div class="card">
-<h3>۳. آدرس عمومی بیت‌کوین</h3>
-<div id="address" class="result">در انتظار تولید</div>
-</div>
-
-<div class="card">
-<h3>۴. بررسی موجودی</h3>
-<div id="balance" class="status">در انتظار بررسی</div>
-</div>
-
-<div class="card">
-<h3>گزارش خطا</h3>
-<div id="error" class="status">بدون خطا</div>
-</div>
-
-<div class="card status">
-این برنامه فقط عبارت آزمایشی تصادفی تولید می‌کند و آدرس عمومی حاصل از آن را بررسی می‌کند. کیف پول‌های دیگران را جستجو یا بازیابی نمی‌کند. از عبارت آزمایشی برای نگهداری پول استفاده نکن.
+<div class="card small">
+<strong>امنیت:</strong>
+این ابزار فقط برای عبارت بازیابی متعلق به خودت است.
+عبارت و کلید خصوصی به سرور ارسال نمی‌شوند.
+سرور فقط آدرس عمومی را برای بررسی موجودی دریافت می‌کند.
+این ابزار کیف پول دیگران را پیدا یا هک نمی‌کند.
 </div>
 
 </main>
 
 <script type="module">
-const PROXY = "https://bip39-wallet-proxy.onrender.com";
+
+const SERVER = "https://bip39-wallet-proxy.onrender.com";
 
 const $ = id => document.getElementById(id);
 
-let libraries = null;
+let libs = null;
 
-function status(message) {
-  $("status").textContent = message;
+function setStatus(text) {
+  $("status").textContent = text;
 }
 
-function showError(message) {
-  $("error").textContent = message;
-  $("error").className = "status bad";
+function hash160(bytes) {
+  return libs.ripemd160(libs.sha256(bytes));
 }
 
-function hex(bytes) {
-  return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+function concat(...arrays) {
+  const result = new Uint8Array(
+    arrays.reduce((sum,a)=>sum+a.length,0)
+  );
+  let offset=0;
+  for(const a of arrays) {
+    result.set(a,offset);
+    offset+=a.length;
+  }
+  return result;
+}
+
+function base58(bytes) {
+  const alphabet =
+    "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+  let value=0n;
+  for(const byte of bytes) {
+    value=(value<<8n)+BigInt(byte);
+  }
+
+  let result="";
+  while(value>0n) {
+    const remainder=Number(value%58n);
+    result=alphabet[remainder]+result;
+    value=value/58n;
+  }
+
+  for(const byte of bytes) {
+    if(byte!==0) break;
+    result="1"+result;
+  }
+
+  return result;
+}
+
+function base58Check(payload) {
+  const first=libs.sha256(payload);
+  const second=libs.sha256(first);
+  return base58(concat(payload,second.slice(0,4)));
 }
 
 function convertBits(data,from,to,pad=true) {
@@ -89,7 +135,7 @@ function convertBits(data,from,to,pad=true) {
 
   for(const value of data) {
     if(value<0 || (value>>from)!==0)
-      throw new Error("داده نامعتبر است");
+      throw new Error("داده نامعتبر");
 
     acc=(acc<<from)|value;
     bits+=from;
@@ -103,7 +149,7 @@ function convertBits(data,from,to,pad=true) {
   if(pad) {
     if(bits) result.push((acc<<(to-bits))&maxv);
   } else if(bits>=from || ((acc<<(to-bits))&maxv)) {
-    throw new Error("Padding نامعتبر");
+    throw new Error("خطای تبدیل بیت");
   }
 
   return result;
@@ -120,9 +166,9 @@ function polymod(values) {
 
   let chk=1;
 
-  for(const value of values) {
+  for(const v of values) {
     const top=chk>>>25;
-    chk=((chk&0x1ffffff)<<5)^value;
+    chk=((chk&0x1ffffff)<<5)^v;
 
     for(let i=0;i<5;i++) {
       if((top>>>i)&1) chk^=GEN[i];
@@ -132,10 +178,9 @@ function polymod(values) {
   return chk>>>0;
 }
 
-function makeAddress(hash) {
+function bech32(hash) {
   const charset="qpzry9x8gf2tvdw0s3jn54khce6mua7l";
   const hrp="bc";
-
   const data=[0,...convertBits(hash,8,5)];
 
   const expanded=[
@@ -153,15 +198,37 @@ function makeAddress(hash) {
     checksum.push((mod>>>(5*(5-i)))&31);
   }
 
-  return hrp+"1"+
+  return "bc1"+
     [...data,...checksum].map(v=>charset[v]).join("");
 }
 
+function makeAddress(publicKey,type) {
+  const h=hash160(publicKey);
+
+  if(type==="BIP44") {
+    return base58Check(concat(new Uint8Array([0]),h));
+  }
+
+  if(type==="BIP49") {
+    const redeem=concat(
+      new Uint8Array([0,20]),
+      h
+    );
+    const scriptHash=hash160(redeem);
+
+    return base58Check(
+      concat(new Uint8Array([5]),scriptHash)
+    );
+  }
+
+  return bech32(h);
+}
+
 async function loadLibraries() {
-  status("در حال بارگذاری کتابخانه‌های جدید...");
+  setStatus("در حال بارگذاری کتابخانه‌ها...");
 
   const [
-    bip39,
+    bip,
     words,
     bip32,
     curves,
@@ -176,8 +243,8 @@ async function loadLibraries() {
     import("https://esm.sh/@noble/hashes@1.4.0/ripemd160?bundle")
   ]);
 
-  libraries={
-    bip39,
+  libs={
+    bip39:bip,
     wordlist:words.wordlist,
     HDKey:bip32.HDKey,
     secp256k1:curves.secp256k1,
@@ -185,140 +252,242 @@ async function loadLibraries() {
     ripemd160:ripe.ripemd160
   };
 
-  if(!libraries.wordlist || !libraries.HDKey ||
-     !libraries.secp256k1 || !libraries.sha256 ||
-     !libraries.ripemd160) {
-    throw new Error("بارگذاری یکی از کتابخانه‌ها ناقص است");
+  if(!libs.HDKey || !libs.wordlist ||
+     !libs.sha256 || !libs.ripemd160) {
+    throw new Error("کتابخانه‌ها کامل بارگذاری نشدند");
+  }
+}
+
+async function deriveAddresses(phrase,count) {
+  const seed=await libs.bip39.mnemonicToSeed(phrase);
+  const root=libs.HDKey.fromMasterSeed(seed);
+
+  const paths=[
+    {name:"BIP44",purpose:44},
+    {name:"BIP49",purpose:49},
+    {name:"BIP84",purpose:84}
+  ];
+
+  const addresses=[];
+
+  try {
+    for(const item of paths) {
+      for(const change of [0,1]) {
+        for(let i=0;i<count;i++) {
+          const path=
+            "m/"+item.purpose+"'"+
+            "/0'/0'/"+change+"/"+i;
+
+          const child=root.derive(path);
+
+          if(!child.publicKey) {
+            throw new Error("ساخت کلید عمومی ناموفق بود");
+          }
+
+          const address=makeAddress(
+            child.publicKey,
+            item.name
+          );
+
+          addresses.push({
+            address,
+            path,
+            type:item.name,
+            change,
+            index:i
+          });
+
+          child.wipePrivateData?.();
+        }
+      }
+    }
+  } finally {
+    root.wipePrivateData?.();
+    seed.fill(0);
   }
 
-  status("کتابخانه‌ها آماده هستند.");
+  return addresses;
 }
 
-function displayWords(mnemonic) {
-  const container=$("words");
-  container.replaceChildren();
+async function getBalance(address) {
+  const response=await fetch(
+    SERVER+"/api/btc/address/"+
+    encodeURIComponent(address)
+  );
 
-  mnemonic.split(" ").forEach((word,index)=>{
-    const el=document.createElement("div");
-    el.className="word";
-    el.textContent=(index+1)+". "+word;
-    container.appendChild(el);
-  });
-}
-
-async function generateAddress(mnemonic) {
-  const {
-    bip39,wordlist,HDKey,secp256k1,sha256,ripemd160
-  }=libraries;
-
-  if(!bip39.validateMnemonic(mnemonic,wordlist)) {
-    throw new Error("عبارت BIP39 معتبر نیست");
-  }
-
-  const seed=await bip39.mnemonicToSeed(mnemonic);
-  const root=HDKey.fromMasterSeed(seed);
-  const child=root.derive("m/84'/0'/0'/0/0");
-
-  const privateKey=child.privateKey;
-  if(!privateKey) throw new Error("کلید مشتق‌شده در دسترس نیست");
-
-  const publicKey=secp256k1.getPublicKey(privateKey,true);
-  const hash=ripemd160(sha256(publicKey));
-  const address=makeAddress(hash);
-
-  root.wipePrivateData?.();
-  child.wipePrivateData?.();
-  seed.fill(0);
-
-  return address;
-}
-
-async function checkBalance(address) {
-  const url=PROXY+"/api/btc/address/"+encodeURIComponent(address);
-
-  const response=await fetch(url);
   const data=await response.json();
 
   if(!response.ok || data.success!==true) {
-    throw new Error(
-      data.error || data.message || "خطای دریافت موجودی: "+response.status
-    );
+    throw new Error(data.error || "خطای سرور");
   }
 
-  let confirmed=data.confirmed_satoshi;
-  let pending=data.unconfirmed_satoshi;
+  const confirmed=Number(data.confirmed_satoshi);
+  const pending=Number(data.unconfirmed_satoshi);
 
-  if(typeof confirmed!=="number" || typeof pending!=="number") {
-    throw new Error("ساختار پاسخ سرور با برنامه هماهنگ نیست");
+  if(!Number.isFinite(confirmed) ||
+     !Number.isFinite(pending)) {
+    throw new Error("پاسخ موجودی نامعتبر است");
   }
 
-  const total=confirmed+pending;
-
-  $("balance").textContent=
-    "موجودی تأییدشده: "+(confirmed/1e8).toFixed(8)+" BTC"+
-    " | موجودی تأییدنشده: "+(pending/1e8).toFixed(8)+" BTC"+
-    " | موجودی کل: "+(total/1e8).toFixed(8)+" BTC";
-
-  $("balance").className="status "+(total>0?"good":"warn");
+  return {
+    confirmed,
+    pending,
+    total:confirmed+pending
+  };
 }
 
-async function run() {
-  const button=$("start");
+function addResult(item,balance) {
+  const tr=document.createElement("tr");
+
+  const values=[
+    item.type,
+    item.path,
+    item.address,
+    (balance.confirmed/1e8).toFixed(8),
+    (balance.pending/1e8).toFixed(8),
+    (balance.total/1e8).toFixed(8)
+  ];
+
+  for(const value of values) {
+    const td=document.createElement("td");
+    td.textContent=String(value);
+    tr.appendChild(td);
+  }
+
+  const td=tr.insertCell();
+  const link=document.createElement("a");
+  link.href="https://mempool.space/address/"+
+    encodeURIComponent(item.address);
+  link.target="_blank";
+  link.rel="noopener";
+  link.textContent="مشاهده";
+  td.appendChild(link);
+
+  $("results").querySelector("tbody").appendChild(tr);
+}
+
+async function runScan() {
+  const button=$("scan");
   button.disabled=true;
 
-  $("error").textContent="بدون خطا";
-  $("words").textContent="در انتظار تولید";
-  $("validation").textContent="در انتظار";
-  $("address").textContent="در انتظار تولید";
-  $("balance").textContent="در انتظار بررسی";
-
-  let mnemonic=null;
-
+  $("results").replaceChildren();
+  $("summary").textContent="در حال آماده‌سازی...";
+  
   try {
-    if(!libraries) await loadLibraries();
+    if(!libs) await loadLibraries();
 
-    status("۱. تولید عبارت آزمایشی...");
-    mnemonic=libraries.bip39.generateMnemonic(
-      libraries.wordlist,128
-    );
+    const phrase=$("phrase").value
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g," ");
 
-    displayWords(mnemonic);
+    const count=Number($("count").value);
 
-    status("۲. بررسی استاندارد و Checksum...");
-    const valid=libraries.bip39.validateMnemonic(
-      mnemonic,libraries.wordlist
-    );
+    if(!libs.bip39.validateMnemonic(phrase,libs.wordlist)) {
+      throw new Error("عبارت ۱۲ کلمه‌ای یا Checksum معتبر نیست");
+    }
 
-    if(!valid) throw new Error("Checksum نامعتبر است");
+    if(!Number.isInteger(count) || count<1 || count>30) {
+      throw new Error("تعداد باید بین ۱ تا ۳۰ باشد");
+    }
 
-    $("validation").textContent=
-      "عبارت ۱۲ کلمه‌ای و Checksum معتبر است.";
-    $("validation").className="status good";
+    setStatus("عبارت معتبر است؛ در حال ساخت آدرس‌های عمومی...");
 
-    status("۳. ساخت آدرس عمومی بیت‌کوین...");
-    const address=await generateAddress(mnemonic);
+    const addresses=await deriveAddresses(phrase,count);
 
-    $("address").textContent=address;
+    const table=document.createElement("table");
+    const thead=document.createElement("thead");
+    const header=document.createElement("tr");
 
-    status("۴. اتصال به سرور و بررسی موجودی...");
-    await checkBalance(address);
+    [
+      "مسیر","Derivation path","Address",
+      "Confirmed BTC","Pending BTC","Total BTC","Explorer"
+    ].forEach(label=>{
+      const th=document.createElement("th");
+      th.textContent=label;
+      header.appendChild(th);
+    });
 
-    status("تمام مراحل با موفقیت انجام شدند.");
+    thead.appendChild(header);
+    table.appendChild(thead);
 
-  } catch(e) {
-    showError(e.message || String(e));
-    status("اجرا متوقف شد.");
+    const tbody=document.createElement("tbody");
+    table.appendChild(tbody);
+    $("results").appendChild(table);
+
+    let finished=0;
+    let positive=0;
+    let errors=0;
+    let totalBalance=0;
+
+    let cursor=0;
+
+    async function worker() {
+      while(true) {
+        const index=cursor++;
+        if(index>=addresses.length) return;
+
+        const item=addresses[index];
+
+        try {
+          const balance=await getBalance(item.address);
+
+          if(balance.total>0) {
+            positive++;
+            totalBalance+=balance.total;
+            addResult(item,balance);
+          }
+
+        } catch(error) {
+          errors++;
+        }
+
+        finished++;
+
+        setStatus(
+          "بررسی: "+finished+" از "+addresses.length+
+          " | دارای موجودی: "+positive+
+          " | خطا: "+errors
+        );
+      }
+    }
+
+    await Promise.all([
+      worker(),
+      worker(),
+      worker()
+    ]);
+
+    $("summary").textContent=
+      "تعداد آدرس بررسی‌شده: "+finished+
+      " | آدرس دارای موجودی: "+positive+
+      " | خطاهای اتصال: "+errors+
+      " | مجموع موجودی آدرس‌های دارای موجودی: "+
+      (totalBalance/1e8).toFixed(8)+" BTC";
+
+    if(positive===0) {
+      $("summary").textContent+=
+        " | در محدوده بررسی‌شده موجودی غیرصفر پیدا نشد.";
+    }
+
+    setStatus("بررسی تمام شد.");
+
+  } catch(error) {
+    setStatus("خطا: "+error.message);
+    $("summary").textContent=error.message;
   } finally {
     button.disabled=false;
   }
 }
 
-$("start").addEventListener("click",run);
+$("scan").addEventListener("click",runScan);
 
-loadLibraries().catch(e=>{
-  showError("خطای بارگذاری کتابخانه‌ها: "+e.message);
-  status("بارگذاری ناموفق بود.");
+loadLibraries().then(()=>{
+  setStatus("کتابخانه‌ها آماده‌اند. عبارت خودت را وارد کن.");
+}).catch(error=>{
+  setStatus("خطای بارگذاری: "+error.message);
 });
+
 </script>
 </body>
 </html>
