@@ -3,319 +3,266 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
 <title>BIP39 Wallet Lab Pro</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#101827;color:#f1f5f9;
- font-family:Tahoma,Arial,sans-serif;padding:16px;
-}
-.container{max-width:650px;margin:auto}
-header{text-align:center;padding:20px 5px}
-h1{font-size:23px;color:#f59e0b}
-.sub{color:#94a3b8;font-size:13px}
-.card{
- background:#1e293b;border:1px solid #334155;
- border-radius:14px;padding:17px;margin:14px 0;
-}
-h3{font-size:16px;color:#fbbf24}
-button{
- width:100%;padding:15px;border:0;border-radius:10px;
- background:#f59e0b;color:#111827;font-size:16px;
- font-weight:bold;cursor:pointer;margin-top:10px;
-}
+body{margin:0;padding:16px;background:#101827;color:#f1f5f9;font-family:Tahoma,Arial}
+.wrap{max-width:680px;margin:auto}
+header{text-align:center;padding:16px}
+h1{color:#fbbf24;font-size:23px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px;margin:14px 0}
+h2{font-size:16px;color:#fbbf24}
+button{width:100%;padding:15px;border:0;border-radius:10px;background:#f59e0b;color:#111827;font-size:16px;font-weight:bold;margin:8px 0}
 button:disabled{opacity:.5}
-.secondary{background:#334155;color:white}
-#words{
- display:grid;grid-template-columns:repeat(3,1fr);
- gap:8px;direction:ltr;
-}
-.word{
- background:#0f172a;padding:10px 4px;
- border-radius:7px;text-align:center;font-size:13px;
-}
-.result{
- background:#0f172a;padding:12px;border-radius:8px;
- overflow-wrap:anywhere;direction:ltr;
- font-size:13px;line-height:1.8;
-}
-.status{color:#cbd5e1;font-size:13px;line-height:2}
-.good{color:#4ade80}
-.bad{color:#f87171}
-.warn{color:#fbbf24}
-.small{font-size:11px;color:#94a3b8;line-height:2}
+.status{font-size:13px;line-height:2;overflow-wrap:anywhere}
+.words{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;direction:ltr}
+.word{background:#0f172a;border-radius:7px;padding:10px 3px;text-align:center;font-size:13px}
+.ltr{direction:ltr;text-align:left;overflow-wrap:anywhere;background:#0f172a;padding:12px;border-radius:8px;font-size:13px}
+.good{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
+.muted{color:#94a3b8;font-size:13px;line-height:2}
 </style>
 </head>
 <body>
-<div class="container">
+<main class="wrap">
 
 <header>
-<h1>BIP39 WALLET LAB PRO</h1>
-<div class="sub">آزمایشگاه تولید و اعتبارسنجی کیف پول بیت‌کوین</div>
+<h1>BIP39 Wallet Lab Pro</h1>
+<div class="muted">آزمایشگاه تولید و اعتبارسنجی بیت‌کوین</div>
 </header>
 
-<div class="card">
-<h3>اجرای خودکار تمام مراحل</h3>
-<p class="status">با فشردن دکمه، یک عبارت آزمایشی تولید و سپس اعتبارسنجی و آدرس عمومی آن ساخته می‌شود. در پایان موجودی همان آدرس بررسی خواهد شد.</p>
+<section class="card">
+<h2>اجرای خودکار</h2>
+<p class="muted">تولید عبارت آزمایشی، اعتبارسنجی، ساخت آدرس عمومی و بررسی موجودی.</p>
 <button id="start">شروع خودکار همه مراحل</button>
-<button class="secondary" id="copyAll" disabled>کپی عبارت آزمایشی</button>
-<div id="progress" class="status">آماده شروع</div>
-</div>
+<div id="status" class="status">آماده اجرا</div>
+</section>
 
-<div class="card">
-<h3>۱. عبارت بازیابی ۱۲ کلمه‌ای</h3>
-<div id="words" class="result">هنوز تولید نشده است</div>
-</div>
+<section class="card">
+<h2>۱. عبارت بازیابی ۱۲ کلمه‌ای</h2>
+<div id="words" class="words">هنوز تولید نشده است</div>
+</section>
 
-<div class="card">
-<h3>۲. اعتبارسنجی BIP39</h3>
+<section class="card">
+<h2>۲. اعتبارسنجی BIP39</h2>
 <div id="validation" class="status">در انتظار اجرا</div>
-</div>
+</section>
 
-<div class="card">
-<h3>۳. آدرس عمومی بیت‌کوین</h3>
-<div id="address" class="result">در انتظار تولید</div>
-<button class="secondary" id="copyAddress" disabled>کپی آدرس عمومی</button>
-</div>
+<section class="card">
+<h2>۳. آدرس عمومی بیت‌کوین</h2>
+<div id="address" class="ltr">در انتظار تولید</div>
+</section>
 
-<div class="card">
-<h3>۴. موجودی بیت‌کوین</h3>
+<section class="card">
+<h2>۴. موجودی آدرس</h2>
 <div id="balance" class="status">در انتظار بررسی</div>
-</div>
+</section>
 
-<div class="card">
-<h3>وضعیت سیستم</h3>
-<div id="system" class="status">سیستم آماده است.</div>
-</div>
+<section class="card">
+<h2>گزارش خطا</h2>
+<div id="error" class="status">بدون خطا</div>
+</section>
 
-<div class="card">
-<div class="small">
-نکات امنیتی:
-<br>
-• عبارت تولیدشده فقط در مرورگر پردازش می‌شود.
-<br>
-• عبارت بازیابی به سرویس موجودی ارسال نمی‌شود.
-<br>
-• برای بررسی موجودی، فقط آدرس عمومی به سرویس Blockstream ارسال می‌شود.
-<br>
-• این نسخه برای آزمایش است؛ از عبارت تولیدشده برای نگهداری سرمایه استفاده نکنید.
+<section class="card">
+<div class="muted">
+این ابزار برای آزمایش استاندارد BIP39 است.
+عبارت آزمایشی را برای نگهداری دارایی استفاده نکنید.
+فقط آدرس عمومی برای استعلام موجودی ارسال می‌شود.
 </div>
-</div>
+</section>
 
-</div>
+</main>
 
 <script type="module">
-import * as bip39 from
-"https://esm.sh/bip39@3.1.0";
+const $=id=>document.getElementById(id);
 
-import { BIP32Factory } from
-"https://esm.sh/bip32@4.0.0";
-
-import * as ecc from
-"https://esm.sh/tiny-secp256k1@2.2.3";
-
-import * as bitcoin from
-"https://esm.sh/bitcoinjs-lib@6.1.7";
-
-import { Buffer } from
-"https://esm.sh/buffer@6.0.3";
-
-globalThis.Buffer = Buffer;
-
-const bip32 = BIP32Factory(ecc);
-
-const $ = id => document.getElementById(id);
-
-let currentMnemonic = "";
-let currentAddress = "";
-
-function progress(message){
- $("progress").textContent = message;
+function show(id,text,cls=""){
+ const el=$(id);
+ el.className="status "+cls;
+ el.textContent=text;
 }
 
-function system(message, cls=""){
- $("system").innerHTML = "";
- const span=document.createElement("span");
- span.className=cls;
- span.textContent=message;
- $("system").appendChild(span);
-}
+function showWords(mnemonic){
+ const box=$("words");
+ box.replaceChildren();
 
-function showWords(words){
- $("words").innerHTML="";
- words.forEach((word,index)=>{
-   const div=document.createElement("div");
-   div.className="word";
-   div.textContent=(index+1)+". "+word;
-   $("words").appendChild(div);
+ mnemonic.split(" ").forEach((word,i)=>{
+  const d=document.createElement("div");
+  d.className="word";
+  d.textContent=(i+1)+". "+word;
+  box.appendChild(d);
  });
 }
 
-async function generate(){
- // تولید ۱۲ کلمه با ۱۲۸ بیت آنتروپی امن
- if(!globalThis.crypto?.getRandomValues){
-   throw new Error("مولد تصادفی امن مرورگر در دسترس نیست.");
- }
+$("start").addEventListener("click",async()=>{
+ const btn=$("start");
+ btn.disabled=true;
 
- currentMnemonic=bip39.generateMnemonic(128);
-
- if(currentMnemonic.trim().split(/\s+/).length!==12){
-   throw new Error("تعداد کلمات صحیح نیست.");
- }
-
- showWords(currentMnemonic.split(" "));
-
- $("copyAll").disabled=false;
- progress("عبارت آزمایشی تولید شد.");
-}
-
-function validate(){
- const valid=bip39.validateMnemonic(currentMnemonic);
-
- if(!valid){
-   $("validation").textContent="اعتبارسنجی ناموفق";
-   $("validation").className="status bad";
-   throw new Error("عبارت از آزمون BIP39 عبور نکرد.");
- }
-
- $("validation").textContent=
- "تأیید شد: ۱۲ کلمه و Checksum معتبر BIP39";
-
- $("validation").className="status good";
- progress("اعتبارسنجی موفق بود.");
-}
-
-async function deriveAddress(){
- const seed=bip39.mnemonicToSeedSync(currentMnemonic);
-
- const root=bip32.fromSeed(
-   Buffer.from(seed),
-   bitcoin.networks.bitcoin
- );
-
- // مسیر استاندارد BIP84 برای بیت‌کوین
- const child=root.derivePath(
-   "m/84'/0'/0'/0/0"
- );
-
- const payment=bitcoin.payments.p2wpkh({
-   pubkey:Buffer.from(child.publicKey),
-   network:bitcoin.networks.bitcoin
- });
-
- if(!payment.address){
-   throw new Error("ساخت آدرس ناموفق بود.");
- }
-
- currentAddress=payment.address;
- $("address").textContent=currentAddress;
- $("copyAddress").disabled=false;
-
- // حذف ارجاعات کلید خصوصی و بذر از این مرحله
- root.destroy();
- child.destroy();
-
- progress("آدرس عمومی با موفقیت ساخته شد.");
-}
-
-async function checkBalance(){
- $("balance").textContent="در حال بررسی موجودی...";
-
- const url=
- "https://blockstream.info/api/address/"+
- encodeURIComponent(currentAddress);
-
- const response=await fetch(url);
-
- if(!response.ok){
-   throw new Error("سرویس بررسی موجودی پاسخ نداد.");
- }
-
- const data=await response.json();
-
- const confirmed=
- (data.chain_stats.funded_txo_sum||0)-
- (data.chain_stats.spent_txo_sum||0);
-
- const pending=
- (data.mempool_stats.funded_txo_sum||0)-
- (data.mempool_stats.spent_txo_sum||0);
-
- const total=confirmed+pending;
- const btc=total/100000000;
-
- $("balance").innerHTML="";
-
- const lines=[
-   "موجودی تأییدشده: "+(confirmed/100000000).toFixed(8)+" BTC",
-   "تغییرات تأییدنشده: "+(pending/100000000).toFixed(8)+" BTC",
-   "موجودی کل: "+btc.toFixed(8)+" BTC",
-   "منبع: Blockstream"
- ];
-
- lines.forEach(line=>{
-   const div=document.createElement("div");
-   div.textContent=line;
-   $("balance").appendChild(div);
- });
-
- const state=document.createElement("div");
- state.className=total>0?"good":"warn";
- state.textContent=total>0?
- "موجودی غیرصفر مشاهده شد.":
- "موجودی این آدرس صفر است.";
- $("balance").appendChild(state);
-
- progress("بررسی موجودی تمام شد.");
-}
-
-async function runAll(){
- const button=$("start");
- button.disabled=true;
-
- $("validation").textContent="در انتظار";
+ show("status","در حال شروع...");
+ show("error","بدون خطا");
+ show("validation","در انتظار اجرا");
  $("address").textContent="در انتظار تولید";
- $("balance").textContent="در انتظار بررسی";
+ show("balance","در انتظار بررسی");
 
  try{
-   system("شروع آزمایش...");
-   progress("مرحله ۱: تولید عبارت");
 
-   await generate();
+  if(!window.crypto || !crypto.getRandomValues)
+   throw new Error("مولد تصادفی امن در دسترس نیست.");
 
-   progress("مرحله ۲: اعتبارسنجی");
-   validate();
+  show("status","در حال بارگذاری کتابخانه‌ها...");
 
-   progress("مرحله ۳: مشتق‌سازی آدرس");
-   await deriveAddress();
+  const [bip39,ecc,bip32mod,bitcoin,bufferMod]=
+   await Promise.all([
+    import("https://esm.sh/bip39@3.1.0"),
+    import("https://esm.sh/tiny-secp256k1@2.2.3"),
+    import("https://esm.sh/bip32@4.0.0"),
+    import("https://esm.sh/bitcoinjs-lib@6.1.7"),
+    import("https://esm.sh/buffer@6.0.3")
+   ]);
 
-   progress("مرحله ۴: بررسی موجودی");
-   await checkBalance();
+  // مرحله اول: تولید عبارت آزمایشی
+  show("status","مرحله ۱: تولید عبارت ۱۲ کلمه‌ای");
 
-   system("تمام مراحل با موفقیت اجرا شدند.","good");
+  const entropy=new Uint8Array(16);
+  crypto.getRandomValues(entropy);
+
+  const mnemonic=bip39.entropyToMnemonic(entropy);
+
+  showWords(mnemonic);
+
+  // مرحله دوم: اعتبارسنجی
+  show("status","مرحله ۲: اعتبارسنجی Checksum");
+
+  if(!bip39.validateMnemonic(mnemonic))
+   throw new Error("اعتبارسنجی BIP39 ناموفق بود.");
+
+  show(
+   "validation",
+   "۱۲ کلمه معتبر هستند؛ Checksum تأیید شد.",
+   "good"
+  );
+
+  // مرحله سوم: مشتق‌سازی آدرس
+  show("status","مرحله ۳: ساخت آدرس عمومی");
+
+  const BufferClass=bufferMod.Buffer;
+
+  bitcoin.initEccLib(ecc);
+
+  const BIP32Factory=bip32mod.BIP32Factory;
+  const bip32=BIP32Factory(ecc);
+
+  const seed=await bip39.mnemonicToSeed(mnemonic);
+
+  const root=bip32.fromSeed(
+   BufferClass.from(seed),
+   bitcoin.networks.bitcoin
+  );
+
+  const child=root.derivePath("m/84'/0'/0'/0/0");
+
+  const payment=bitcoin.payments.p2wpkh({
+   pubkey:BufferClass.from(child.publicKey),
+   network:bitcoin.networks.bitcoin
+  });
+
+  if(!payment.address)
+   throw new Error("ساخت آدرس ناموفق بود.");
+
+  const address=payment.address;
+
+  $("address").textContent=address;
+
+  // مرحله چهارم: بررسی موجودی همان آدرس
+  show("status","مرحله ۴: بررسی موجودی آدرس");
+
+  show("balance","در حال اتصال به سرویس موجودی...");
+
+  const controller=new AbortController();
+
+  const timeout=setTimeout(
+   ()=>controller.abort(),
+   15000
+  );
+
+  let response;
+
+  try{
+   response=await fetch(
+    "https://blockstream.info/api/address/"+
+    encodeURIComponent(address),
+    {signal:controller.signal,cache:"no-store"}
+   );
+  }finally{
+   clearTimeout(timeout);
+  }
+
+  if(!response.ok)
+   throw new Error(
+    "خطای سرویس موجودی HTTP "+response.status
+   );
+
+  const data=await response.json();
+
+  const chain=
+   (data.chain_stats?.funded_txo_sum||0)-
+   (data.chain_stats?.spent_txo_sum||0);
+
+  const mem=
+   (data.mempool_stats?.funded_txo_sum||0)-
+   (data.mempool_stats?.spent_txo_sum||0);
+
+  const total=chain+mem;
+
+  $("balance").replaceChildren();
+
+  [
+   "موجودی تأییدشده: "+
+   (chain/100000000).toFixed(8)+" BTC",
+
+   "تغییرات تأییدنشده: "+
+   (mem/100000000).toFixed(8)+" BTC",
+
+   "موجودی کل: "+
+   (total/100000000).toFixed(8)+" BTC"
+  ].forEach(text=>{
+   const div=document.createElement("div");
+   div.textContent=text;
+   $("balance").appendChild(div);
+  });
+
+  const result=document.createElement("div");
+
+  result.className=
+   "status "+(total>0?"good":"warn");
+
+  result.textContent=
+   total>0?
+   "موجودی غیرصفر مشاهده شد.":
+   "موجودی این آدرس صفر است.";
+
+  $("balance").appendChild(result);
+
+  show("status","تمام مراحل با موفقیت انجام شد.","good");
 
  }catch(error){
-   progress("اجرای مراحل متوقف شد.");
-   system(error.message,"bad");
+
+  const message=
+   error.name==="AbortError"?
+   "مهلت اتصال تمام شد؛ اینترنت را بررسی کنید.":
+   (error.message||String(error));
+
+  show("error",message,"bad");
+
+  show(
+   "status",
+   "اجرا متوقف شد. جزئیات در گزارش خطا.",
+   "bad"
+  );
+
  }finally{
-   button.disabled=false;
- }
-}
-
-$("start").addEventListener("click",runAll);
-
-$("copyAll").addEventListener("click",async()=>{
- if(currentMnemonic){
-   await navigator.clipboard.writeText(currentMnemonic);
-   progress("عبارت کپی شد.");
- }
-});
-
-$("copyAddress").addEventListener("click",async()=>{
- if(currentAddress){
-   await navigator.clipboard.writeText(currentAddress);
-   progress("آدرس کپی شد.");
+  btn.disabled=false;
  }
 });
 </script>
