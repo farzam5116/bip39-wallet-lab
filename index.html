@@ -1,324 +1,319 @@
-html
-return base58(concat(payload,checksum));
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIP39 Bitcoin Wallet Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf2f7;font-family:Tahoma,Arial,sans-serif;padding:16px}
+main{max-width:850px;margin:auto}
+h2{color:#f59e0b}
+.card{background:#172235;border:1px solid #30415c;border-radius:13px;padding:16px;margin:14px 0}
+label{display:block;margin:12px 0 7px}
+textarea,input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #52647e;background:#0c1728;color:white;font-size:15px}
+textarea{min-height:100px;resize:vertical}
+button{border:0;border-radius:9px;padding:13px 18px;background:#f59e0b;color:#111827;font-weight:bold;font-size:15px;margin:12px 0;cursor:pointer}
+button:disabled{opacity:.5}
+.small{font-size:12px;color:#a9b8cc;line-height:1.8}
+.status{padding:10px;border-radius:8px;background:#0c1728;margin:12px 0;white-space:pre-wrap}
+.result{border:1px solid #40516a;border-radius:9px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.address{font-family:monospace;direction:ltr;text-align:left;font-size:12px;color:#a9d7ff}
+.green{color:#68e0a0}
+.red{color:#ff8d8d}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid #40516a;padding:9px;text-align:right}
+</style>
+</head>
+<body>
+<main>
+<h2>₿ BIP39 Bitcoin Wallet Lab</h2>
+<p class="small">اعتبارسنجی عبارت بازیابی، استخراج آدرس عمومی و بررسی موجودی بیت‌کوین</p>
+
+<div class="card">
+<strong>۱. عبارت بازیابی کیف پول خودت</strong>
+<label for="phrase">عبارت ۱۲ یا ۲۴ کلمه‌ای</label>
+<textarea id="phrase" autocomplete="off" spellcheck="false" placeholder="عبارت بازیابی خودت را فقط در نسخه محلی وارد کن"></textarea>
+
+<label for="passphrase">BIP39 Passphrase (در صورت استفاده)</label>
+<input id="passphrase" type="password" autocomplete="off" placeholder="اختیاری">
+
+<label for="count">تعداد آدرس در هر استاندارد</label>
+<select id="count">
+<option value="1">۱ آدرس</option>
+<option value="5">۵ آدرس</option>
+<option value="10" selected>۱۰ آدرس</option>
+<option value="20">۲۰ آدرس</option>
+</select>
+
+<button id="start">اعتبارسنجی و بررسی آدرس‌ها</button>
+<div id="status" class="status">آماده بررسی</div>
+</div>
+
+<div class="card">
+<strong>۲. بررسی مستقیم آدرس عمومی</strong>
+<label for="single">آدرس عمومی بیت‌کوین</label>
+<input id="single" placeholder="آدرس عمومی BTC">
+<button id="checkSingle">بررسی موجودی آدرس</button>
+<div id="singleResult"></div>
+</div>
+
+<div class="card">
+<strong>۳. نتایج استخراج‌شده</strong>
+<div id="summary" class="small">هنوز بررسی انجام نشده است.</div>
+<div id="results"></div>
+</div>
+
+<p class="small">
+این ابزار فقط آدرس عمومی را برای دریافت اطلاعات موجودی به سرویس‌های بلاک‌چین می‌فرستد.
+عبارت بازیابی و کلید خصوصی نباید ارسال یا ذخیره شوند.
+</p>
+</main>
+
+<script type="module">
+import { validateMnemonic, mnemonicToSeed } from
+'https://esm.sh/@scure/bip39@2.5.0';
+
+import { wordlist } from
+'https://esm.sh/@scure/bip39@2.5.0/wordlists/english';
+
+import { HDKey } from
+'https://esm.sh/@scure/bip32@2.5.0';
+
+import * as btc from
+'https://esm.sh/@scure/btc-signer@2.5.0';
+
+const $ = id => document.getElementById(id);
+
+function setStatus(message){
+  $('status').textContent = message;
 }
 
-function convertBits(data,from,to,pad=true){
-  let acc=0,bits=0;
-  const ret=[];
-  const maxv=(1<<to)-1;
-  for(const value of data){
-    if(value<0 || (value>>from)!==0) throw new Error("Invalid convertBits value");
-    acc=(acc<<from)|value;
-    bits+=from;
-    while(bits>=to){
-      bits-=to;
-      ret.push((acc>>bits)&maxv);
+function satsToBTC(sats){
+  return (sats / 100000000).toFixed(8);
+}
+
+async function getJSON(url){
+  const response = await fetch(url);
+  if(!response.ok) throw new Error('HTTP ' + response.status);
+  return await response.json();
+}
+
+async function getBalance(address){
+  const urls = [
+    'https://blockstream.info/api/address/' + encodeURIComponent(address),
+    'https://mempool.space/api/address/' + encodeURIComponent(address)
+  ];
+
+  let lastError;
+
+  for(const url of urls){
+    try{
+      const data = await getJSON(url);
+      const chain = data.chain_stats || {};
+      const mempool = data.mempool_stats || {};
+
+      const received =
+        (chain.funded_txo_sum || 0) +
+        (mempool.funded_txo_sum || 0);
+
+      const spent =
+        (chain.spent_txo_sum || 0) +
+        (mempool.spent_txo_sum || 0);
+
+      return {
+        balance: received - spent,
+        received,
+        spent,
+        transactions:
+          (chain.tx_count || 0) + (mempool.tx_count || 0),
+        source: url.includes('blockstream') ? 'Blockstream' : 'Mempool'
+      };
+    }catch(error){
+      lastError = error;
     }
   }
-  if(pad){
-    if(bits) ret.push((acc<<(to-bits))&maxv);
-  }else if(bits>=from || ((acc<<(to-bits))&maxv)){
-    throw new Error("Invalid convertBits padding");
-  }
-  return ret;
+
+  throw lastError || new Error('اتصال ناموفق');
 }
 
-function polymod(values){
-  const GEN=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3];
-  let chk=1;
-  for(const v of values){
-    const top=chk>>>25;
-    chk=((chk&0x1ffffff)<<5)^v;
-    for(let i=0;i<5;i++){
-      if((top>>>i)&1) chk^=GEN[i];
-    }
-  }
-  return chk>>>0;
-}
+function deriveAddress(child, type){
+  const pub = child.publicKey;
 
-function hrpExpand(hrp){
-  const out=[];
-  for(let i=0;i<hrp.length;i++) out.push(hrp.charCodeAt(i)>>5);
-  out.push(0);
-  for(let i=0;i<hrp.length;i++) out.push(hrp.charCodeAt(i)&31);
-  return out;
-}
+  if(!pub) throw new Error('کلید عمومی استخراج نشد');
 
-const CHARSET="qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-
-function bech32Encode(hrp,version,program){
-  const data=[version,...convertBits(program,8,5,true)];
-  const constant=version===0?1:0x2bc830a3;
-  const values=[...hrpExpand(hrp),...data,0,0,0,0,0,0];
-  const mod=polymod(values)^constant;
-  const checksum=[];
-  for(let i=0;i<6;i++) checksum.push((mod>>>(5*(5-i)))&31);
-  return hrp+"1"+[...data,...checksum].map(x=>CHARSET[x]).join("");
-}
-
-function addressFor(type,pub){
-  const h=hash160(pub);
-
-  if(type===44){
-    return base58Check(concat(new Uint8Array([0x00]),h));
+  if(type === 'BIP44'){
+    return btc.p2pkh(pub).address;
   }
 
-  if(type===49){
-    const redeem=concat(new Uint8Array([0x00,0x14]),h);
-    return base58Check(concat(new Uint8Array([0x05]),hash160(redeem)));
+  if(type === 'BIP49'){
+    return btc.p2sh(btc.p2wpkh(pub)).address;
   }
 
-  if(type===84){
-    return bech32Encode("bc",0,h);
+  if(type === 'BIP84'){
+    return btc.p2wpkh(pub).address;
   }
 
-  throw new Error("Unsupported address type");
-}
-
-function taggedHash(tag,msg){
-  const tagHash=sha256(new TextEncoder().encode(tag));
-  return sha256(concat(tagHash,tagHash,msg));
-}
-
-function taprootAddress(privateKey){
-  let point=secp256k1.ProjectivePoint.fromPrivateKey(privateKey);
-  let compressed=point.toRawBytes(true);
-
-  // BIP86: internal key must use the even-Y representative.
-  if(compressed[0]===3){
-    point=point.negate();
-    compressed=point.toRawBytes(true);
+  if(type === 'BIP86'){
+    return btc.p2tr(pub.slice(1)).address;
   }
 
-  const xOnly=compressed.slice(1,33);
-  const tweakHash=taggedHash("TapTweak",xOnly);
-  const tweak=bytesToBigInt(tweakHash);
-
-  if(tweak>=N) throw new Error("Invalid Taproot tweak");
-
-  const outputPoint=point.add(
-    secp256k1.ProjectivePoint.BASE.multiply(tweak)
-  );
-
-  const outputCompressed=outputPoint.toRawBytes(true);
-  const outputX=outputCompressed.slice(1,33);
-
-  return bech32Encode("bc",1,outputX);
+  throw new Error('نوع آدرس ناشناخته');
 }
 
-function deriveAddress(root,type,branch,index){
-  const path=`m/${type}'/0'/0'/${branch}/${index}`;
-  const child=root.derive(path);
-
-  if(!child.privateKey) throw new Error("Private child key unavailable");
-
-  if(type===86){
-    return taprootAddress(child.privateKey);
-  }
-
-  return addressFor(type,child.publicKey);
-}
-
-function extractBalance(data){
-  // Standard Blockstream-style response
-  const obj=data?.data || data;
-
-  if(obj?.chain_stats){
-    const c=obj.chain_stats;
-    const m=obj.mempool_stats || {};
-    const confirmed=(c.funded_txo_sum||0)-(c.spent_txo_sum||0);
-    const pending=(m.funded_txo_sum||0)-(m.spent_txo_sum||0);
-    return {
-      confirmed,
-      pending,
-      total:confirmed+pending,
-      tx:(c.tx_count||0)+(m.tx_count||0)
-    };
-  }
-
-  // Alternative proxy response formats
-  const sat=obj?.balance_sats ?? obj?.balanceSat ?? obj?.satoshi_balance;
-  if(typeof sat==="number"){
-    return {
-      confirmed:sat,
-      pending:0,
-      total:sat,
-      tx:obj.tx_count ?? obj.transactions ?? 0
-    };
-  }
-
-  if(typeof obj?.balance==="number"){
-    // Proxy may return balance in BTC or satoshis.
-    const value=obj.balance;
-    const sats=value<100000000 ? Math.round(value*100000000) : value;
-    return {
-      confirmed:sats,
-      pending:0,
-      total:sats,
-      tx:obj.tx_count ?? obj.transactions ?? 0
-    };
-  }
-
-  throw new Error("ساختار پاسخ موجودی شناخته نشد");
-}
-
-function btc(sats){
-  return (sats/100000000).toFixed(8)+" BTC";
-}
-
-async function checkAddress(address){
-  const response=await fetch(API+encodeURIComponent(address),{
-    method:"GET",
-    headers:{"Accept":"application/json"}
-  });
-
-  if(!response.ok) throw new Error("HTTP "+response.status);
-  const data=await response.json();
-  return extractBalance(data);
-}
+const standards = [
+  {name:'BIP44 - Legacy',type:'BIP44',path:"m/44'/0'/0'/0"},
+  {name:'BIP49 - Nested SegWit',type:'BIP49',path:"m/49'/0'/0'/0"},
+  {name:'BIP84 - Native SegWit',type:'BIP84',path:"m/84'/0'/0'/0"},
+  {name:'BIP86 - Taproot',type:'BIP86',path:"m/86'/0'/0'/0"}
+];
 
 function addResult(item){
-  const div=document.createElement("div");
-  div.className="result "+(item.total>0?"good":"bad");
+  const box = document.createElement('div');
+  box.className = 'result';
 
-  const title=document.createElement("strong");
-  title.textContent=`${item.type} | ${item.branch===0?"دریافت":"تغییر"} | آدرس ${item.index}`;
+  const title = document.createElement('strong');
+  title.textContent = item.title;
+  box.appendChild(title);
 
-  const address=document.createElement("div");
-  address.className="address";
-  address.textContent=item.address;
+  const path = document.createElement('div');
+  path.className = 'small';
+  path.textContent = 'مسیر: ' + item.path;
+  box.appendChild(path);
 
-  const balance=document.createElement("div");
-  balance.textContent="موجودی کل: "+btc(item.total);
+  const address = document.createElement('div');
+  address.className = 'address';
+  address.textContent = item.address;
+  box.appendChild(address);
 
-  const details=document.createElement("div");
-  details.className="small";
-  details.textContent=
-    "تأییدشده: "+btc(item.confirmed)+
-    " | در انتظار: "+btc(item.pending)+
-    " | تراکنش‌ها: "+item.tx;
+  const balance = document.createElement('div');
+  balance.className = item.error ? 'red' : 'green';
+  balance.textContent = item.error
+    ? 'خطا: ' + item.error
+    : 'موجودی: ' + satsToBTC(item.balance) +
+      ' BTC | تراکنش‌ها: ' + item.transactions;
+  box.appendChild(balance);
 
-  const link=document.createElement("a");
-  link.href="https://mempool.space/address/"+encodeURIComponent(item.address);
-  link.target="_blank";
-  link.rel="noopener";
-  link.textContent="مشاهده در Mempool";
+  const copy = document.createElement('button');
+  copy.textContent = 'کپی آدرس';
+  copy.onclick = async () => {
+    try{
+      await navigator.clipboard.writeText(item.address);
+      copy.textContent = 'کپی شد';
+    }catch{
+      copy.textContent = 'کپی انجام نشد';
+    }
+  };
+  box.appendChild(copy);
 
-  div.append(title,address,balance,details,link);
-  $("results").appendChild(div);
+  $('results').appendChild(box);
 }
 
-let running=false;
+$('start').addEventListener('click', async () => {
+  const button = $('start');
+  const phrase = $('phrase').value.trim().toLowerCase().replace(/\s+/g,' ');
+  const passphrase = $('passphrase').value;
+  const count = Number($('count').value);
 
-$("clear").addEventListener("click",()=>{
-  if(running) return;
-  $("phrase").value="";
-  $("passphrase").value="";
-  $("results").innerHTML="";
-  $("summary").textContent="هنوز بررسی انجام نشده است.";
-  $("status").textContent="آماده";
-});
-
-$("start").addEventListener("click",async()=>{
-  if(running) return;
-
-  const phrase=$("phrase").value.trim().toLowerCase().replace(/\s+/g," ");
-  const passphrase=$("passphrase").value;
-  const count=Number($("count").value);
-
-  if(!phrase){
-    $("status").textContent="عبارت بازیابی را وارد کن.";
-    return;
-  }
-
-  if(!validateMnemonic(phrase,english)){
-    $("status").textContent="عبارت بازیابی معتبر نیست یا checksum آن اشتباه است.";
-    return;
-  }
-
-  if(!Number.isInteger(count)||count<1||count>20){
-    $("status").textContent="تعداد آدرس باید بین ۱ تا ۲۰ باشد.";
-    return;
-  }
-
-  running=true;
-  $("start").disabled=true;
-  $("results").innerHTML="";
-  $("summary").textContent="در حال آماده‌سازی...";
-  $("status").textContent="در حال مشتق‌سازی آدرس‌ها...";
-
-  let totalChecked=0;
-  let errors=0;
-  let funded=0;
-  let totalSats=0;
-  const types=[44,49,84,86];
-  const jobs=[];
+  $('results').replaceChildren();
+  $('summary').textContent = '';
+  button.disabled = true;
 
   try{
-    const seed=mnemonicToSeedSync(phrase,passphrase);
-    const root=HDKey.fromMasterSeed(seed);
-
-    for(const type of types){
-      for(const branch of [0,1]){
-        for(let index=0;index<count;index++){
-          const address=deriveAddress(root,type,branch,index);
-          jobs.push({type:"BIP"+type,branch,index,address});
-        }
-      }
+    if(!phrase){
+      throw new Error('عبارت بازیابی را وارد کن.');
     }
 
-    // Best-effort cleanup of local references; this cannot guarantee
-    // erasure from browser memory.
-    $("phrase").value="";
-    $("passphrase").value="";
+    const valid = validateMnemonic(phrase, wordlist);
 
-    let cursor=0;
-    const concurrency=3;
+    if(!valid){
+      throw new Error('عبارت BIP39 معتبر نیست یا Checksum آن درست نیست.');
+    }
 
-    async function worker(){
-      while(cursor<jobs.length){
-        const job=jobs[cursor++];
-        $("status").textContent=
-          `بررسی ${totalChecked+1} از ${jobs.length}\n${job.type} - ${job.address}`;
+    setStatus('عبارت معتبر است. در حال استخراج آدرس‌های عمومی...');
+
+    const seed = await mnemonicToSeed(phrase, passphrase);
+    const root = HDKey.fromMasterSeed(seed);
+
+    let total = 0;
+    let success = 0;
+    let nonzero = 0;
+
+    for(const standard of standards){
+      const account = root.derive(standard.path);
+
+      for(let i=0; i<count; i++){
+        total++;
+        setStatus(
+          'در حال بررسی ' + standard.name +
+          ' | آدرس ' + (i+1) + ' از ' + count
+        );
 
         try{
-          const balance=await checkAddress(job.address);
-          const item={...job,...balance};
-          addResult(item);
-          totalSats+=item.total;
-          if(item.total>0) funded++;
-        }catch(e){
-          errors++;
-          const div=document.createElement("div");
-          div.className="result bad";
-          div.textContent=job.type+" | "+job.address+" | خطا: "+e.message;
-          $("results").appendChild(div);
-        }
+          const child = account.deriveChild(i);
+          const address = deriveAddress(child, standard.type);
+          const data = await getBalance(address);
 
-        totalChecked++;
-        $("summary").textContent=
-          `بررسی‌شده: ${totalChecked} از ${jobs.length} | دارای موجودی: ${funded} | خطا: ${errors} | مجموع موجودی: ${btc(totalSats)}`;
+          success++;
+          if(data.balance > 0) nonzero++;
+
+          addResult({
+            title: standard.name + ' | شماره ' + i,
+            path: standard.path + '/' + i,
+            address,
+            balance: data.balance,
+            transactions: data.transactions
+          });
+        }catch(error){
+          addResult({
+            title: standard.name + ' | شماره ' + i,
+            path: standard.path + '/' + i,
+            address: 'دریافت اطلاعات ناموفق',
+            error: error.message
+          });
+        }
       }
     }
 
-    await Promise.all(Array.from({length:concurrency},()=>worker()));
+    $('summary').textContent =
+      'تعداد آدرس‌ها: ' + total +
+      ' | پاسخ موفق: ' + success +
+      ' | آدرس دارای موجودی: ' + nonzero;
 
-    $("status").textContent=
-      errors===0
-      ? "بررسی تمام شد."
-      : "بررسی تمام شد، اما تعدادی آدرس به علت خطای اتصال بررسی نشدند.";
+    setStatus('بررسی تمام شد.');
+    root.wipePrivateData();
 
-    $("summary").textContent+=
-      "\nنتیجه فقط مربوط به مسیرها و تعداد آدرس‌های بررسی‌شده است.";
-
-  }catch(e){
-    $("status").textContent="خطا: "+e.message;
+  }catch(error){
+    setStatus('خطا: ' + error.message);
   }finally{
-    running=false;
-    $("start").disabled=false;
+    button.disabled = false;
+  }
+});
+
+$('checkSingle').addEventListener('click', async () => {
+  const address = $('single').value.trim();
+  const output = $('singleResult');
+
+  output.textContent = 'در حال بررسی...';
+
+  if(!address){
+    output.textContent = 'آدرس را وارد کن.';
+    return;
+  }
+
+  try{
+    const data = await getBalance(address);
+    output.textContent =
+      'موجودی: ' + satsToBTC(data.balance) +
+      ' BTC | دریافتی: ' + satsToBTC(data.received) +
+      ' BTC | خرج‌شده: ' + satsToBTC(data.spent) +
+      ' BTC | تعداد تراکنش: ' + data.transactions +
+      ' | منبع: ' + data.source;
+  }catch(error){
+    output.textContent = 'خطا در دریافت اطلاعات: ' + error.message;
   }
 });
 </script>
 </body>
 </html>
-```
