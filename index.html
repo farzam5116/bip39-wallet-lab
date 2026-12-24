@@ -129,13 +129,13 @@ button:focus,input:focus,textarea:focus{outline:2px solid #5aa7ff66}
 تولید عبارت آزمایشی، اعتبارسنجی، ساخت آدرس و بررسی موجودی.
 </p>
 <button class="btn" id="autoRun" style="width:100%">
-▶ شروع خودکار همه گزینه‌ها
+▶ شروع خودکار همه گزینه‌هاتاپیداشدن موجودی
 </button>
 <div id="autoStatus" class="status muted">آماده اجراست.</div>
 </section>
 
 <section class="card">
-<h2>۱. تولید عبارت آزمایشی ۱۲ کلمه‌ای</h2>
+<h2>۱. تولید عبارت آزمایشی ۱۲ کلمه‌ای و۲۴کلمه ای</h2>
 <p class="muted">تولید با مولد تصادفی امن مرورگر و استاندارد BIP39.</p>
 <div class="row">
 <button class="btn" id="generate">تولید عبارت ۱۲ کلمه‌ای</button>
@@ -291,7 +291,7 @@ return output.address;
 
 $('generate').addEventListener('click',async()=>{
 
-setBusy('generate',true,'تولید عبارت ۱۲ کلمه‌ای');
+setBusy('generate',true,'تولید عبارت ۱۲ کلمه‌ای و۲۴کلمه ای');
 
 try{
 
@@ -313,7 +313,7 @@ status('genStatus','خطا: '+e.message,'bad');
 
 }finally{
 
-setBusy('generate',false,'تولید عبارت ۱۲ کلمه‌ای');
+setBusy('generate',false,'تولید عبارت ۱۲ کلمه‌ای و۲۴کلمه ای');
 
 }
 
@@ -506,7 +506,7 @@ setBusy('checkBalance',false,'بررسی موجودی');
 
 let autoRunning=false;
 
-$('autoRun').addEventListener('auto',async()=>{
+$('autoRun').addEventListener('auto',async auto()=>{
 
 if(autoRunning)auto;
 
