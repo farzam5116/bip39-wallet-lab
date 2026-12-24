@@ -40,7 +40,8 @@
   }
   #autoRun { background: #2d6cdf; color: #fff; }
   #autoStop { background: #c0392b; color: #fff; }
-  #testNet { background: #555; color: #fff; font-size: 13px; padding: 10px 14px; }
+  #refreshBal { background: #2e7d32; color: #fff; font-size: 13px; padding: 10px 12px; }
+  #testNet { background: #555; color: #fff; font-size: 13px; padding: 10px 12px; }
   button:active { transform: scale(0.97); }
   .status {
     margin: 6px 0;
@@ -86,7 +87,8 @@
   </div>
   <button id="autoRun">▶ شروع</button>
   <button id="autoStop">■ توقف</button>
-  <button id="testNet">🌐 تست اتصال API</button>
+  <button id="refreshBal">🔄 رفرش موجودی فعلی</button>
+  <button id="testNet">🌐 تست اتصال</button>
   <div class="status" id="autoStatus">آماده</div>
 </div>
 
@@ -292,7 +294,6 @@
     return ret;
   }
 
-  // اصلاح‌شده: data5 از قبل 5 بیتی است (شامل نسخه SegWit و برنامه 20 بایتی)
   function bech32EncodeWords(hrp, data5) {
     const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
     function polymod(v) {
@@ -372,14 +373,13 @@
     const sha = await sha256(pub);
     const h160 = ripemd160(sha);
 
-    // هش 20 بایتی -> 32 کلمه 5 بیتی + نسخه 0 به صورت یک کلمه 5 بیتی جداگانه (نه بایت!)
-    const prog5 = convertBits(Array.from(h160), 8, 5, false); // 20 bytes = 160 bits = 32 words
-    const data5 = [0].concat(prog5); // 1 + 32 = 33 words -> آدرس 42 کاراکتری
+    const prog5 = convertBits(Array.from(h160), 8, 5, false);
+    const data5 = [0].concat(prog5);
     return bech32EncodeWords("bc", data5);
   }
 
   // ============================================================
-  //  ۵. بررسی موجودی با Blockstream و Mempool
+  //  ۵. بررسی موازی و سریع موجودی
   // ============================================================
   function parseEsplora(data) {
     const funded = (data.chain_stats && data.chain_stats.funded_txo_sum) || 0;
@@ -388,21 +388,14 @@
   }
 
   const BALANCE_SOURCES = [
-    {
-      name: 'Blockstream',
-      build: (addr) => 'https://blockstream.info/api/address/' + addr,
-      parse: (data) => parseEsplora(data)
-    },
-    {
-      name: 'Mempool',
-      build: (addr) => 'https://mempool.space/api/address/' + addr,
-      parse: (data) => parseEsplora(data)
-    }
+    { name: 'Blockstream', build: (a) => 'https://blockstream.info/api/address/' + a },
+    { name: 'Mempool', build: (a) => 'https://mempool.space/api/address/' + a },
+    { name: 'Emzy', build: (a) => 'https://mempool.emzy.de/api/address/' + a }
   ];
 
   async function fetchJson(url, timeoutMs) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs || 5000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 4500);
     try {
       const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -412,24 +405,28 @@
     }
   }
 
-  async function checkBalance(address) {
-    let lastErr = '';
-    for (let i = 0; i < BALANCE_SOURCES.length; i++) {
-      const src = BALANCE_SOURCES[i];
+  async function checkBalanceParallel(address) {
+    const promises = BALANCE_SOURCES.map(async (src) => {
       try {
-        const data = await fetchJson(src.build(address), 5000);
-        const bal = src.parse(data);
-        if (isNaN(bal)) throw new Error('پاسخ نامعتبر');
+        const data = await fetchJson(src.build(address), 4500);
+        const bal = parseEsplora(data);
+        if (isNaN(bal)) throw new Error('invalid');
         return { balance: bal, source: src.name };
       } catch (e) {
-        lastErr = src.name + ': ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || e));
+        throw new Error(src.name + ': ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || e)));
       }
+    });
+
+    try {
+      return await Promise.any(promises);
+    } catch (aggErr) {
+      const errs = (aggErr && aggErr.errors) ? aggErr.errors.map(e => e.message).join(' | ') : 'خطای شبکه';
+      throw new Error(errs);
     }
-    throw new Error(lastErr);
   }
 
   // ============================================================
-  //  ۶. تست اتصال سریع
+  //  ۶. تست اتصال
   // ============================================================
   let testing = false;
   async function testNetwork() {
@@ -440,14 +437,14 @@
 
     status('autoStatus', 'تست اتصال...');
     status('balanceStatus', 'در حال تست شبکه...', 'warn');
-    const testAddr = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4'; // آدرس معتبر تست Bech32
+    const testAddr = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
 
     for (let i = 0; i < BALANCE_SOURCES.length; i++) {
       const src = BALANCE_SOURCES[i];
       addLine('• ' + src.name + ' ...');
       try {
-        const data = await fetchJson(src.build(testAddr), 5000);
-        const bal = src.parse(data);
+        const data = await fetchJson(src.build(testAddr), 4500);
+        const bal = parseEsplora(data);
         addLine('   OK → ' + bal.toFixed(4) + ' BTC');
       } catch (e) {
         addLine('   FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
@@ -458,7 +455,7 @@
   }
 
   // ============================================================
-  //  ۷. حلقه پیوسته
+  //  ۷. حلقه پیوسته با همگام‌سازی کامل UI
   // ============================================================
   let running = false;
   let stopped = false;
@@ -468,27 +465,53 @@
   async function runCycle() {
     if (!running || stopped) return;
     count++;
+    const myCycle = count;
     $('cycleCount').textContent = count;
 
     try {
+      // مرحله ۱: تولید عبارت
       status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
       const strength = Number($('wordCount').value);
       const phrase = await generateMnemonic(strength);
-      setVal('phraseInput', phrase);
-      status('genStatus', 'عبارت تولید شد.', 'ok');
 
+      // مرحله ۲: ساخت آدرس
       status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس...');
       const addr = await deriveBitcoinAddress(phrase);
-      setVal('addressInput', addr);
-      status('validateStatus', 'عبارت و آدرس معتبر است.', 'ok');
-      status('deriveStatus', 'آدرس ساخته شد.', 'ok');
 
+      // بررسی اینکه چرخه عوض نشده باشد
+      if (!running || stopped || myCycle !== count) return;
+
+      // به‌روزرسانی هم‌زمان عبارت، آدرس و پاک کردن موجودی قبلی
+      setVal('phraseInput', phrase);
+      setVal('addressInput', addr);
+      setVal('balanceInput', 'در حال بررسی...');
+      $('activeServer').textContent = 'در حال اتصال...';
+
+      status('genStatus', 'عبارت تولید شد.', 'ok');
+      status('validateStatus', 'عبارت و آدرس معتبر است (' + addr.length + ' کاراکتر).', 'ok');
+      status('deriveStatus', 'آدرس ساخته شد.', 'ok');
+      status('balanceStatus', 'در حال دریافت موجودی برای آدرس فعلی...', 'warn');
       status('autoStatus', 'چرخه ' + count + ' — بررسی موجودی...');
+
+      // مرحله ۳: دریافت موازی موجودی
+      let res = null;
       try {
-        const res = await checkBalance(addr);
+        res = await checkBalanceParallel(addr);
+      } catch (apiErr) {
+        if (myCycle === count) {
+          setVal('balanceInput', '—');
+          $('activeServer').textContent = 'خطا';
+          status('balanceStatus', 'خطای API: ' + apiErr.message + ' — ادامه...', 'warn');
+        }
+      }
+
+      // جلوگیری از نوشتن نتیجه قدیمی روی چرخه جدید
+      if (!running || stopped || myCycle !== count) return;
+
+      if (res) {
         $('activeServer').textContent = res.source;
         setVal('balanceInput', res.balance.toFixed(8) + ' BTC (' + res.source + ')');
-        status('balanceStatus', 'موجودی دریافت شد از ' + res.source, 'ok');
+        status('balanceStatus', 'موجودی به‌روزرسانی شد از ' + res.source, 'ok');
 
         if (res.balance > 0) {
           found++;
@@ -498,18 +521,38 @@
           running = false;
           return;
         }
-      } catch (apiErr) {
-        setVal('balanceInput', '—');
-        status('balanceStatus', 'خطای API: ' + apiErr.message + ' — ادامه...', 'warn');
       }
 
       status('autoStatus', 'چرخه ' + count + ' کامل شد. ادامه...', 'ok');
+
     } catch (e) {
-      status('autoStatus', 'چرخه ' + count + ' خطا: ' + (e && e.message ? e.message : e), 'bad');
+      if (myCycle === count) {
+        status('autoStatus', 'چرخه ' + count + ' خطا: ' + (e && e.message ? e.message : e), 'bad');
+      }
     } finally {
       if (running && !stopped) {
-        setTimeout(runCycle, 300);
+        setTimeout(runCycle, 150);
       }
+    }
+  }
+
+  // رفرش دستی موجودی آدرس فعلی
+  async function refreshCurrentBalance() {
+    const addr = $('addressInput').value;
+    if (!addr) {
+      status('balanceStatus', 'ابتدا یک آدرس تولید کنید.', 'warn');
+      return;
+    }
+    setVal('balanceInput', 'در حال بررسی...');
+    status('balanceStatus', 'رفرش دستی موجودی...', 'warn');
+    try {
+      const res = await checkBalanceParallel(addr);
+      $('activeServer').textContent = res.source;
+      setVal('balanceInput', res.balance.toFixed(8) + ' BTC (' + res.source + ')');
+      status('balanceStatus', 'موجودی رفرش شد از ' + res.source, 'ok');
+    } catch (e) {
+      setVal('balanceInput', '—');
+      status('balanceStatus', 'خطا در رفرش: ' + e.message, 'bad');
     }
   }
 
@@ -531,6 +574,7 @@
 
   $('autoRun').addEventListener('click', start);
   $('autoStop').addEventListener('click', stop);
+  $('refreshBal').addEventListener('click', refreshCurrentBalance);
   $('testNet').addEventListener('click', testNetwork);
 
 })();
