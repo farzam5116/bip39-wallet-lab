@@ -491,19 +491,9 @@ status('balanceStatus',e.message,'bad');
 
 // اجرای خودکار
 
-$('autoRun').addEventListener('click', async () => {
-  if (window.autoRunning) return;
+$('autoRun').addEventListener('click',async()=>{
 
-  window.autoRunning = true;
-
-  while (window.autoRunning) {
-    try {
-      await runSearch();
-    } catch (error) {
-      console.error(error);
-    }
-  }
-});
+try{
 
 status('autoStatus','در حال تولید عبارت...');
 
