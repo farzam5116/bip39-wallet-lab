@@ -491,59 +491,58 @@ status('balanceStatus',e.message,'bad');
 
 // اجرای خودکار
 
-$('autoRun').addEventListener('click',async()=>{
+$('autoRun').addEventListener('click', async () => {
+    let running = true;
+    let count = 0;
 
-try{
+    // تابع توقف (اختیاری) - با کلیک دوباره روی دکمه متوقف می‌شود
+    const stopHandler = () => { running = false; };
+    $('autoRun').addEventListener('click', stopHandler, { once: true });
 
-status('autoStatus','در حال تولید عبارت...');
+    while (running) {
+        count++;
+        try {
+            status('autoStatus', `چرخه #${count} — در حال تولید عبارت...`);
 
-const l=await loadLibs();
+            const l = await loadLibs();
+            const strength = Number($('wordCount').value);
+            const generatedPhrase = l.generateMnemonic(l.wordlist, strength);
+            showWords(generatedPhrase);
+            $('phraseInput').value = generatedPhrase;
+            status('genStatus', 'عبارت تولید شد.', 'ok');
 
-const strength=Number($('wordCount').value);
+            status('autoStatus', `چرخه #${count} — در حال اعتبارسنجی...`);
+            if (!l.validateMnemonic(generatedPhrase, l.wordlist))
+                throw Error('اعتبارسنجی ناموفق');
+            status('validateStatus', 'عبارت معتبر است.', 'ok');
 
-generatedPhrase=l.generateMnemonic(l.wordlist,strength);
+            status('autoStatus', `چرخه #${count} — در حال ساخت آدرس...`);
+            derived = deriveAddress(generatedPhrase, l);
+            $('derivedAddress').textContent = derived;
+            $('addressInput').value = derived;
+            status('deriveStatus', 'آدرس ساخته شد.', 'ok');
 
-showWords(generatedPhrase);
+            status('autoStatus', `چرخه #${count} — در حال بررسی موجودی...`);
+            const balance = await checkBalance(derived);
+            $('balanceResult').textContent = balance.toFixed(8) + ' BTC';
+            status('balanceStatus', 'موجودی دریافت شد.', 'ok');
 
-$('phraseInput').value=generatedPhrase;
+            status('autoStatus', `چرخه #${count} آزمایش کامل شد.`, 'ok');
 
-status('genStatus','عبارت تولید شد.','ok');
+            // اگر موجودی پیدا شد، توقف کن (اختیاری - اگر می‌خواهید ادامه دهد حذف کنید)
+            if (balance > 0) {
+                status('autoStatus', `🎉 موجودی پیدا شد: ${balance.toFixed(8)} BTC — توقف`, 'ok');
+                break;
+            }
 
-status('autoStatus','در حال اعتبارسنجی...');
+        } catch (e) {
+            status('autoStatus', `چرخه #${count} خطا: ${e.message}`, 'bad');
+            // ادامه به چرخه بعدی، نه توقف
+        }
 
-if(!l.validateMnemonic(generatedPhrase,l.wordlist))
-throw Error('اعتبارسنجی ناموفق');
+        // فاصله بین چرخه‌ها (برای جلوگیری از بلاک شدن و فشار به سرور)
+        await new Promise(r => setTimeout(r, 5000));
+    }
 
-status('validateStatus','عبارت معتبر است.','ok');
-
-status('autoStatus','در حال ساخت آدرس...');
-
-derived=deriveAddress(generatedPhrase,l);
-
-$('derivedAddress').textContent=derived;
-
-$('addressInput').value=derived;
-
-status('deriveStatus','آدرس ساخته شد.','ok');
-
-status('autoStatus','در حال بررسی موجودی...');
-
-const balance=await checkBalance(derived);
-
-$('balanceResult').textContent=balance.toFixed(8)+' BTC';
-
-status('balanceStatus','موجودی دریافت شد.','ok');
-
-status('autoStatus','آزمایش کامل شد.','ok');
-
-}catch(e){
-
-status('autoStatus','خطا: '+e.message,'bad');
-
-}
-
+    status('autoStatus', 'توقف شد.', 'bad');
 });
-
-</script>
-</body>
-</html>
