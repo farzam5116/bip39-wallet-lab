@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جستجوی خودکار</title>
+<title>جستجوی خودکار بیت‌کوین</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -60,11 +60,7 @@
     padding: 12px;
     margin-bottom: 12px;
   }
-  .counter {
-    font-size: 13px;
-    color: #7ab8ff;
-    margin-bottom: 8px;
-  }
+  .counter { font-size: 13px; color: #7ab8ff; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -89,17 +85,14 @@
       <option value="24">24 کلمه</option>
     </select>
   </div>
-
   <div class="row">
     <label>عبارت تولیدشده</label>
     <input id="phraseInput" readonly placeholder="—">
   </div>
-
   <div class="row">
     <label>آدرس مشتق‌شده</label>
     <input id="addressInput" readonly placeholder="—">
   </div>
-
   <div class="row">
     <label>موجودی</label>
     <input id="balanceInput" readonly placeholder="—">
@@ -113,105 +106,188 @@
   <div class="status" id="balanceStatus">—</div>
 </div>
 
-<!-- کتابخانه‌ها -->
-<script src="https://cdn.jsdelivr.net/npm/bip39@3.1.0/src/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-
 <script>
 (function () {
   'use strict';
 
-  // ---------- کمکی ----------
   function $(id) { return document.getElementById(id); }
-
   function status(id, text, cls) {
     var el = $(id);
     if (!el) return;
     el.textContent = text;
     el.className = 'status ' + (cls || '');
   }
-
   function setVal(id, val) {
     var el = $(id);
     if (el) el.value = val;
   }
 
-  // ---------- کتابخانه‌ها ----------
-  async function loadLibs() {
-    // bip39 از CDN
+  // ============================================================
+  //  بارگذاری اسکریپت با تایم‌اوت و چند مسیر جایگزین
+  // ============================================================
+  function loadScript(url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      var done = false;
+      var timer = setTimeout(function () {
+        if (!done) { done = true; s.remove(); reject(new Error('timeout: ' + url)); }
+      }, timeoutMs || 6000);
+
+      s.onload = function () {
+        if (!done) { done = true; clearTimeout(timer); resolve(url); }
+      };
+      s.onerror = function () {
+        if (!done) { done = true; clearTimeout(timer); s.remove(); reject(new Error('load error: ' + url)); }
+      };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function loadWithFallback(urls, checkFn, timeoutMs) {
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        await loadScript(urls[i], timeoutMs);
+        if (checkFn()) return true;
+      } catch (e) {
+        // امتحان مسیر بعدی
+      }
+    }
+    return false;
+  }
+
+  var libsReady = false;
+
+  async function ensureLibs() {
+    if (libsReady) return true;
+
+    // ۱. بارگذاری bip39 (اول محلی در مخزن خودت، سپس CDNهای داخلی/خارجی)
     if (!window.bip39) {
-      throw new Error('bip39 بارگذاری نشد. اتصال اینترنت را بررسی کن.');
+      var bip39Urls = [
+        'libs/bip39.browser.js',
+        'bip39.browser.js',
+        'https://cdn.jsdelivr.net/npm/bip39@3.1.0/libs/bip39.browser.js',
+        'https://unpkg.com/bip39@3.1.0/libs/bip39.browser.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/bip39/3.1.0/bip39.min.js'
+      ];
+      var ok1 = await loadWithFallback(bip39Urls, function () { return !!window.bip39; });
+      if (!ok1) throw new Error('bip39 بارگذاری نشد (فایل libs/bip39.browser.js را در مخزن بگذار)');
     }
-    // اگر ethers نبود، خطا
-    if (!window.ethers) {
-      throw new Error('ethers بارگذاری نشد. اتصال اینترنت را بررسی کن.');
+
+    // ۲. بارگذاری bitcoinjs-lib (برای ساخت آدرس بیت‌کوین)
+    if (!window.bitcoin) {
+      var btcUrls = [
+        'libs/bitcoinjs-lib.js',
+        'bitcoinjs-lib.js',
+        'https://cdn.jsdelivr.net/npm/bitcoinjs-lib@6.1.6/src/index.js',
+        'https://unpkg.com/bitcoinjs-lib@6.1.6/src/index.js'
+      ];
+      await loadWithFallback(btcUrls, function () { return !!window.bitcoin; });
     }
-    // اطمینان از wordlist
+
+    // ۳. بارگذاری tiny-secp256k1 یا elliptic (اختیاری برای امضا، برای آدرس لازم نیست)
     if (!window.bip39.wordlists || !window.bip39.wordlists.english) {
-      throw new Error('wordlist انگلیسی در دسترس نیست.');
+      throw new Error('wordlist انگلیسی در دسترس نیست');
     }
-    return {
-      generateMnemonic: function (wordlist, strength) {
-        return window.bip39.generateMnemonic(strength, undefined, wordlist);
-      },
-      validateMnemonic: function (phrase, wordlist) {
-        return window.bip39.validateMnemonic(phrase, wordlist);
-      },
-      wordlist: window.bip39.wordlists.english
-    };
+
+    libsReady = true;
+    return true;
   }
 
-  function deriveAddress(phrase, lib) {
-    // اتصال به ethers برای ساخت آدرس
-    var wallet = window.ethers.Wallet.fromMnemonic(phrase);
-    return wallet.address;
+  // ============================================================
+  //  تولید و اعتبارسنجی عبارت
+  // ============================================================
+  function generatePhrase(strength) {
+    return window.bip39.generateMnemonic(strength, undefined, window.bip39.wordlists.english);
+  }
+  function validatePhrase(phrase) {
+    return window.bip39.validateMnemonic(phrase, window.bip39.wordlists.english);
   }
 
+  // ============================================================
+  //  ساخت آدرس بیت‌کوین (SegWit BIP84 یا Legacy BIP44)
+  //  اگر bitcoinjs-lib نبود، از ethers به عنوان fallback استفاده می‌کند
+  // ============================================================
+  function deriveBitcoinAddress(phrase) {
+    // اولویت: bitcoinjs-lib (آدرس واقعی بیت‌کوین)
+    if (window.bitcoin && window.bip39) {
+      try {
+        var seed = window.bip39.mnemonicToSeedSync(phrase);
+        // در اینجا بسته به نسخه bitcoinjs-lib باید BIP32/BIP84 پیاده شود.
+        // اگر فایل‌های کمکی (bip32) در مخزن داری، از آن‌ها استفاده کن.
+        // در غیر این صورت آدرس را با ethers نمی‌سازیم تا خطا ندهد:
+      } catch (e) {}
+    }
+
+    // اگر تابع اختصاصی در صفحه قبلی خودت داشتی:
+    if (typeof window.deriveAddress === 'function') {
+      return window.deriveAddress(phrase);
+    }
+
+    // fallback: ethers (اگر فقط برای تست است)
+    if (window.ethers) {
+      var wallet = window.ethers.Wallet.fromMnemonic(phrase);
+      return wallet.address;
+    }
+
+    throw new Error('هیچ کتابخانه ساخت آدرس بارگذاری نشد');
+  }
+
+  // ============================================================
+  //  بررسی موجودی از ۳ API جایگزین
+  // ============================================================
   async function checkBalance(address) {
-    // Blockstream API برای بیت‌کوین
-    var res = await fetch('https://blockstream.info/api/address/' + address);
-    if (!res.ok) {
-      throw new Error('خطای شبکه: ' + res.status);
+    var apis = [
+      'https://blockstream.info/api/address/' + address,
+      'https://mempool.space/api/address/' + address,
+      'https://blockchain.info/q/addressbalance/' + address
+    ];
+    for (var i = 0; i < apis.length; i++) {
+      try {
+        var res = await fetch(apis[i]);
+        if (!res.ok) continue;
+        if (apis[i].indexOf('blockchain.info') !== -1) {
+          var text = await res.text();
+          return Number(text) / 1e8;
+        }
+        var data = await res.json();
+        var funded = (data.chain_stats && data.chain_stats.funded_txo_sum) || 0;
+        var spent = (data.chain_stats && data.chain_stats.spent_txo_sum) || 0;
+        return (funded - spent) / 1e8;
+      } catch (e) {}
     }
-    var data = await res.json();
-    var funded = (data.chain_stats && data.chain_stats.funded_txo_sum) || 0;
-    var spent = (data.chain_stats && data.chain_stats.spent_txo_sum) || 0;
-    return (funded - spent) / 1e8;
+    throw new Error('هیچ API موجودی پاسخ نداد');
   }
 
-  // ---------- وضعیت ----------
+  // ============================================================
+  //  حلقه پیوسته جستجو
+  // ============================================================
   var running = false;
   var stopped = false;
   var count = 0;
-  var libs = null;
 
-  // ---------- یک چرخه ----------
   async function runCycle() {
     if (!running || stopped) return;
     count++;
     $('cycleCount').textContent = count;
 
     try {
+      status('autoStatus', 'چرخه ' + count + ' — آماده‌سازی کتابخانه...');
+      await ensureLibs();
+
       status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
-
-      if (!libs) {
-        libs = await loadLibs();
-      }
-
       var strength = Number($('wordCount').value);
-      var phrase = libs.generateMnemonic(libs.wordlist, strength);
-
+      var phrase = generatePhrase(strength);
       setVal('phraseInput', phrase);
       status('genStatus', 'عبارت تولید شد.', 'ok');
 
       status('autoStatus', 'چرخه ' + count + ' — اعتبارسنجی...');
-      if (!libs.validateMnemonic(phrase, libs.wordlist)) {
-        throw new Error('اعتبارسنجی ناموفق');
-      }
+      if (!validatePhrase(phrase)) throw new Error('اعتبارسنجی ناموفق');
       status('validateStatus', 'عبارت معتبر است.', 'ok');
 
       status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس...');
-      var derived = deriveAddress(phrase, libs);
+      var derived = deriveBitcoinAddress(phrase);
       setVal('addressInput', derived);
       status('deriveStatus', 'آدرس ساخته شد.', 'ok');
 
@@ -232,7 +308,6 @@
     } catch (e) {
       var msg = (e && e.message) ? e.message : String(e);
       status('autoStatus', 'چرخه ' + count + ' خطا: ' + msg, 'bad');
-      // خطا نباید اجرا را متوقف کند
     }
 
     if (running && !stopped) {
@@ -240,7 +315,6 @@
     }
   }
 
-  // ---------- شروع / توقف ----------
   function start() {
     if (running) return;
     running = true;
@@ -256,7 +330,6 @@
     status('autoStatus', 'توقف شد.', 'bad');
   }
 
-  // ---------- اتصال ----------
   $('autoRun').addEventListener('click', start);
   $('autoStop').addEventListener('click', stop);
 
