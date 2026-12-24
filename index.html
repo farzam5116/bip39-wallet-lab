@@ -40,6 +40,7 @@
   }
   #autoRun { background: #2d6cdf; color: #fff; }
   #autoStop { background: #c0392b; color: #fff; }
+  #testNet { background: #555; color: #fff; font-size: 13px; padding: 8px 12px; }
   button:active { transform: scale(0.97); }
   .status {
     margin: 6px 0;
@@ -72,6 +73,7 @@
   <div class="counter">تعداد تلاش: <span id="cycleCount">0</span></div>
   <button id="autoRun">▶ شروع</button>
   <button id="autoStop">■ توقف</button>
+  <button id="testNet">🌐 تست اتصال API</button>
   <div class="status" id="autoStatus">آماده</div>
 </div>
 
@@ -133,7 +135,7 @@
   }
 
   // ============================================================
-  //  ۳. توابع رمزنگاری (secp256k1 / SHA256 / HMAC / PBKDF2 / RIPEMD160 / Bech32)
+  //  ۳. توابع رمزنگاری
   // ============================================================
   const P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
   const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
@@ -299,7 +301,7 @@
   }
 
   // ============================================================
-  //  ۴. تولید عبارت BIP39
+  //  ۴. تولید عبارت و آدرس
   // ============================================================
   async function generateMnemonic(strengthBits) {
     const entBytesLen = strengthBits / 8;
@@ -308,9 +310,7 @@
     crypto.getRandomValues(ent);
     const hash = await sha256(ent);
     let bits = '';
-    for (let i = 0; i < entBytesLen; i++) {
-      bits += ent[i].toString(2).padStart(8, '0');
-    }
+    for (let i = 0; i < entBytesLen; i++) bits += ent[i].toString(2).padStart(8, '0');
     bits += hash[0].toString(2).padStart(8, '0').slice(0, csBits);
 
     let words = [];
@@ -321,9 +321,6 @@
     return words.join(' ');
   }
 
-  // ============================================================
-  //  ۵. ساخت آدرس SegWit (BIP84: m/84'/0'/0'/0/0)
-  // ============================================================
   async function deriveBitcoinAddress(phrase) {
     const enc = new TextEncoder();
     const seed = await pbkdf2Sha512(enc.encode(phrase), enc.encode("mnemonic"), 2048, 512);
@@ -359,22 +356,21 @@
   }
 
   // ============================================================
-  //  ۶. بررسی موازی موجودی از ۷ سرور جایگزین (با تایم‌اوت ۳.۵ ثانیه)
+  //  ۵. بررسی موجودی با APIهای CORS-دار و تایم‌اوت ۱۰ ثانیه
   // ============================================================
   async function checkBalance(address) {
     const targets = [
       { url: 'https://blockstream.info/api/address/' + address, type: 'esplora' },
       { url: 'https://mempool.space/api/address/' + address, type: 'esplora' },
-      { url: 'https://mempool.emzy.de/api/address/' + address, type: 'esplora' },
-      { url: 'https://btc1.trezor.io/api/v2/address/' + address, type: 'blockbook' },
-      { url: 'https://btcbook.guarda.co/api/v2/address/' + address, type: 'blockbook' },
-      { url: 'https://blockchain.info/q/addressbalance/' + address, type: 'text' },
-      { url: 'https://api.blockcypher.com/v1/btc/main/addrs/' + address + '/balance', type: 'blockcypher' }
+      { url: 'https://api.blockchair.com/bitcoin/dashboards/address/' + address, type: 'blockchair' },
+      { url: 'https://chain.api.btc.com/v3/address/' + address, type: 'btccom' },
+      { url: 'https://btc1.trezor.io/api/v2/address/' + address + '?details=basic', type: 'blockbook' },
+      { url: 'https://mempool.emzy.de/api/address/' + address, type: 'esplora' }
     ];
 
     const promises = targets.map(async (t) => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
+      const timer = setTimeout(() => controller.abort(), 10000);
       try {
         const res = await fetch(t.url, { signal: controller.signal, cache: 'no-store' });
         clearTimeout(timer);
@@ -386,17 +382,19 @@
           const spent = (data.chain_stats && data.chain_stats.spent_txo_sum) || 0;
           return (funded - spent) / 1e8;
         }
+        if (t.type === 'blockchair') {
+          const data = await res.json();
+          const info = data.data && data.data[address] && data.data[address].address;
+          return Number((info && info.balance) || 0) / 1e8;
+        }
+        if (t.type === 'btccom') {
+          const data = await res.json();
+          const bal = data.data && data.data.balance ? data.data.balance : 0;
+          return Number(bal) / 1e8;
+        }
         if (t.type === 'blockbook') {
           const data = await res.json();
           return Number(data.balance || 0) / 1e8;
-        }
-        if (t.type === 'text') {
-          const text = await res.text();
-          return Number(text) / 1e8;
-        }
-        if (t.type === 'blockcypher') {
-          const data = await res.json();
-          return Number(data.final_balance || 0) / 1e8;
         }
       } catch (e) {
         clearTimeout(timer);
@@ -404,11 +402,35 @@
       }
     });
 
-    return await Promise.any(promises);
+    try {
+      return await Promise.any(promises);
+    } catch (aggErr) {
+      // جمع‌بندی خطاها
+      let reasons = [];
+      if (aggErr && aggErr.errors) {
+        aggErr.errors.forEach(err => {
+          reasons.push(err && err.name === 'AbortError' ? 'تایم‌اوت' : (err.message || 'خطای شبکه'));
+        });
+      }
+      throw new Error('همه APIها ناموفق (' + reasons.slice(0, 3).join(' / ') + ')');
+    }
   }
 
   // ============================================================
-  //  ۷. حلقه پیوسته و بدون توقف جستجو
+  //  ۶. تست اتصال شبکه
+  // ============================================================
+  async function testNetwork() {
+    status('balanceStatus', 'در حال تست اتصال به APIها...', 'warn');
+    try {
+      const bal = await checkBalance('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
+      status('balanceStatus', 'اتصال موفق است! موجودی آدرس تست: ' + bal.toFixed(8) + ' BTC', 'ok');
+    } catch (e) {
+      status('balanceStatus', 'اتصال برقرار نشد: ' + e.message + ' — VPN را روی حالت Global (کل دستگاه) قرار دهید.', 'bad');
+    }
+  }
+
+  // ============================================================
+  //  ۷. حلقه پیوسته
   // ============================================================
   let running = false;
   let stopped = false;
@@ -439,9 +461,8 @@
         setVal('balanceInput', bal.toFixed(8) + ' BTC');
         status('balanceStatus', 'موجودی دریافت شد.', 'ok');
       } catch (apiErr) {
-        // اگر APIها پاسخ ندادند، برنامه متوقف نمی‌شود
-        setVal('balanceInput', '— (API در دسترس نیست)');
-        status('balanceStatus', 'سرورهای موجودی پاسخ ندادند — ادامه به چرخه بعد...', 'warn');
+        setVal('balanceInput', '— (' + apiErr.message + ')');
+        status('balanceStatus', 'خطای API: ' + apiErr.message + ' — ادامه...', 'warn');
       }
 
       if (bal !== null && bal > 0) {
@@ -456,9 +477,8 @@
     } catch (e) {
       status('autoStatus', 'چرخه ' + count + ' خطا: ' + (e && e.message ? e.message : e), 'bad');
     } finally {
-      // تضمین ادامه بدون توقف
       if (running && !stopped) {
-        setTimeout(runCycle, 800);
+        setTimeout(runCycle, 500);
       }
     }
   }
@@ -480,6 +500,7 @@
 
   $('autoRun').addEventListener('click', start);
   $('autoStop').addEventListener('click', stop);
+  $('testNet').addEventListener('click', testNetwork);
 })();
 </script>
 
