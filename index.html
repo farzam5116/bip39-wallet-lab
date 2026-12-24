@@ -1,310 +1,343 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bitcoin Wallet Recovery Scanner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIP39 Wallet Lab Pro</title>
 <style>
-body{font-family:tahoma;background:#101827;color:#fff;padding:18px}
-.box{max-width:750px;margin:auto;background:#1d293b;padding:18px;border-radius:14px}
-h2{color:#ffad42}
-textarea,input,select,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #526078;background:#101827;color:white}
-button{background:#ed922c;color:#111;font-weight:bold;border:0}
+*{box-sizing:border-box}
+body{margin:0;padding:15px;background:#0b1220;color:#edf2f7;font-family:Tahoma,Arial}
+main{max-width:850px;margin:auto}
+h2{color:#f59e0b}
+.card{background:#172235;border:1px solid #34445d;border-radius:12px;padding:15px;margin:13px 0}
+button,select,input,textarea{font:inherit}
+button{background:#f59e0b;color:#111827;border:0;border-radius:8px;padding:12px;margin:7px 3px;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.5}
-#log{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1220;padding:12px;border-radius:8px;min-height:100px}
-.result{background:#173b32;padding:12px;border-radius:8px;margin-top:10px;overflow-wrap:anywhere}
-.small{color:#b8c4d6;font-size:12px;line-height:2}
+.secondary{background:#334155;color:white}
+textarea,input,select{width:100%;padding:12px;background:#0b1729;color:white;border:1px solid #53647d;border-radius:8px;margin:7px 0}
+textarea{min-height:100px}
+label{display:block;margin-top:12px}
+.small{font-size:12px;color:#aebbd0;line-height:1.9}
+.status{background:#0b1729;padding:12px;border-radius:8px;margin-top:12px;white-space:pre-wrap}
+.result{background:#101c2e;border:1px solid #40516a;border-radius:9px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.address{direction:ltr;text-align:left;font-family:monospace;font-size:12px;color:#9dd7ff}
+.green{color:#65e6a2}
+.red{color:#ff9c9c}
 </style>
 </head>
 <body>
-<div class="box">
-<h2>بررسی و بازیابی آدرس‌های بیت‌کوین</h2>
+<main>
+<h2>₿ BIP39 Wallet Lab Pro</h2>
+<p class="small">ابزار شخصی ساخت و بررسی کیف پول بیت‌کوین</p>
 
-<p class="small">
-فقط عبارت بازیابی کیف پول متعلق به خودت را وارد کن.
-عبارت در این برنامه به سرویس موجودی ارسال نمی‌شود.
-</p>
+<div class="card">
+<strong>انتخاب حالت</strong><br>
+<button id="newMode">ساخت کیف پول جدید</button>
+<button id="oldMode" class="secondary">بررسی کیف پول موجود</button>
 
-<label>عبارت بازیابی ۱۲ یا ۲۴ کلمه‌ای</label>
-<textarea id="phrase" rows="3" placeholder="عبارت بازیابی خودت را وارد کن"></textarea>
-
-<label>رمز اضافی BIP39 (در صورت داشتن)</label>
-<input id="pass" type="password" placeholder="اختیاری">
-
-<label>تعداد حساب‌ها برای بررسی</label>
-<select id="accounts">
-<option value="1">۱ حساب</option>
-<option value="3" selected>۳ حساب</option>
-<option value="5">۵ حساب</option>
+<label>تعداد کلمات</label>
+<select id="wordCount">
+<option value="12">۱۲ کلمه</option>
+<option value="24">۲۴ کلمه</option>
 </select>
 
-<label>حداکثر آدرس برای هر مسیر و زنجیره</label>
-<select id="limit">
-<option value="100">۱۰۰ آدرس</option>
-<option value="300" selected>۳۰۰ آدرس</option>
-<option value="500">۵۰۰ آدرس</option>
+<button id="generate">تولید عبارت جدید</button>
+
+<label>عبارت بازیابی</label>
+<textarea id="phrase" autocomplete="off" spellcheck="false"
+placeholder="عبارت بازیابی را وارد یا تولید کن"></textarea>
+
+<label>Passphrase اختیاری</label>
+<input id="passphrase" type="password" autocomplete="off">
+
+<label>تعداد آدرس در هر مسیر</label>
+<select id="count">
+<option value="1">۱ آدرس</option>
+<option value="5">۵ آدرس</option>
+<option value="10" selected>۱۰ آدرس</option>
 </select>
 
-<button id="start">شروع بررسی</button>
-<button id="stop" disabled>توقف بررسی</button>
-
-<h3>گزارش عملیات</h3>
-<div id="log">آماده شروع...</div>
-
-<div id="result"></div>
+<button id="check">اعتبارسنجی و بررسی آدرس‌ها</button>
+<div id="status" class="status">آماده</div>
 </div>
 
+<div class="card">
+<strong>بررسی آدرس عمومی</strong>
+<input id="singleAddress" placeholder="آدرس عمومی بیت‌کوین">
+<button id="singleCheck">بررسی موجودی</button>
+<div id="singleResult" class="small"></div>
+</div>
+
+<div class="card">
+<strong>نتایج</strong>
+<div id="summary" class="small"></div>
+<div id="results"></div>
+</div>
+
+<p class="small">
+عبارت بازیابی را در نسخه آنلاین وارد نکن. این ابزار برای کیف پول خودت است.
+عبارت و کلید خصوصی به APIهای موجودی ارسال نمی‌شوند.
+</p>
+</main>
+
 <script type="module">
-import * as bip39 from
-'https://esm.sh/bip39@3.1.0';
+import {
+  generateMnemonic,
+  validateMnemonic,
+  mnemonicToSeed
+} from "https://esm.sh/@scure/bip39@2.5.0";
 
-import { BIP32Factory } from
-'https://esm.sh/bip32@4.0.0';
+import { wordlist } from
+"https://esm.sh/@scure/bip39@2.5.0/wordlists/english";
 
-import * as ecc from
-'https://esm.sh/tiny-secp256k1@2.2.3';
+import { HDKey } from
+"https://esm.sh/@scure/bip32@2.5.0";
 
-import * as bitcoin from
-'https://esm.sh/bitcoinjs-lib@6.1.7';
+import * as btc from
+"https://esm.sh/@scure/btc-signer@2.5.0";
 
-bitcoin.initEccLib(ecc);
+const $ = id => document.getElementById(id);
 
-const bip32 = BIP32Factory(ecc);
-const network = bitcoin.networks.bitcoin;
+let mode = "new";
 
-const log = document.getElementById('log');
-const result = document.getElementById('result');
-const start = document.getElementById('start');
-const stop = document.getElementById('stop');
-
-let stopped = false;
-let found = false;
-
-function report(s){
- log.textContent += '\n' + s;
- log.scrollTop = log.scrollHeight;
+function setStatus(t){
+  $("status").textContent = t;
 }
 
-function wait(ms){
- return new Promise(resolve=>setTimeout(resolve,ms));
+function clearResults(){
+  $("results").replaceChildren();
+  $("summary").textContent = "";
 }
 
-function makeAddress(node,purpose){
- const pubkey = node.publicKey;
+$("newMode").onclick = () => {
+  mode = "new";
+  $("phrase").value = "";
+  $("newMode").className = "";
+  $("oldMode").className = "secondary";
+  clearResults();
+  setStatus("حالت ساخت کیف پول جدید انتخاب شد.");
+};
 
- if(purpose===44){
-  return bitcoin.payments.p2pkh({
-   pubkey,network
-  }).address;
- }
+$("oldMode").onclick = () => {
+  mode = "old";
+  $("newMode").className = "secondary";
+  $("oldMode").className = "";
+  clearResults();
+  setStatus("عبارت بازیابی کیف پول خودت را وارد کن.");
+};
 
- if(purpose===49){
-  const redeem=bitcoin.payments.p2wpkh({
-   pubkey,network
-  });
-  return bitcoin.payments.p2sh({
-   redeem,network
-  }).address;
- }
-
- if(purpose===84){
-  return bitcoin.payments.p2wpkh({
-   pubkey,network
-  }).address;
- }
-
- if(purpose===86){
-  return bitcoin.payments.p2tr({
-   internalPubkey:pubkey.subarray(1,33),
-   network
-  }).address;
- }
-
- throw new Error('مسیر نامعتبر');
-}
-
-async function getAddressInfo(address){
- const urls=[
-  'https://blockstream.info/api/address/'+address,
-  'https://mempool.space/api/address/'+address
- ];
-
- let lastError;
-
- for(const url of urls){
+$("generate").onclick = () => {
   try{
-   const response=await fetch(url);
-
-   if(!response.ok)
-    throw new Error('HTTP '+response.status);
-
-   const data=await response.json();
-
-   const confirmed =
-    data.chain_stats?.funded_txo_sum || 0;
-
-   const spent =
-    data.chain_stats?.spent_txo_sum || 0;
-
-   const mempoolIn =
-    data.mempool_stats?.funded_txo_sum || 0;
-
-   const mempoolOut =
-    data.mempool_stats?.spent_txo_sum || 0;
-
-   const txCount =
-    (data.chain_stats?.tx_count || 0) +
-    (data.mempool_stats?.tx_count || 0);
-
-   return {
-    balance:confirmed-spent+mempoolIn-mempoolOut,
-    txCount
-   };
-
+    const strength = $("wordCount").value === "24" ? 256 : 128;
+    $("phrase").value = generateMnemonic(wordlist, strength);
+    clearResults();
+    setStatus("عبارت جدید با موفقیت تولید شد. آن را امن نگهداری کن.");
   }catch(e){
-   lastError=e;
+    setStatus("خطا در تولید: " + e.message);
   }
- }
+};
 
- throw lastError || new Error('اتصال ناموفق');
+async function requestJSON(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
 }
 
-async function scanBranch(root,purpose,account,change,maxIndex){
- const base=`m/${purpose}'/0'/${account}'/${change}`;
- let gap=0;
+async function getBalance(address){
+  const hosts = [
+    "https://blockstream.info/api/address/",
+    "https://mempool.space/api/address/"
+  ];
 
- for(let index=0;index<maxIndex;index++){
+  let lastError;
 
-  if(stopped || found) return;
+  for(const host of hosts){
+    try{
+      const d = await requestJSON(host + encodeURIComponent(address));
+      const c = d.chain_stats || {};
+      const m = d.mempool_stats || {};
 
-  const path=base+'/'+index;
-  const node=root.derivePath(path);
-  const address=makeAddress(node,purpose);
+      const received =
+        (c.funded_txo_sum || 0) + (m.funded_txo_sum || 0);
 
-  report(`بررسی ${path}`);
+      const spent =
+        (c.spent_txo_sum || 0) + (m.spent_txo_sum || 0);
 
-  let info;
+      return {
+        balance: received - spent,
+        received,
+        spent,
+        tx: (c.tx_count || 0) + (m.tx_count || 0)
+      };
+    }catch(e){
+      lastError = e;
+    }
+  }
+
+  throw lastError || new Error("اتصال ناموفق");
+}
+
+function deriveAddress(child,type){
+  const pub = child.publicKey;
+  if(!pub) throw new Error("کلید عمومی موجود نیست");
+
+  if(type === "BIP44") return btc.p2pkh(pub).address;
+  if(type === "BIP49") return btc.p2sh(btc.p2wpkh(pub)).address;
+  if(type === "BIP84") return btc.p2wpkh(pub).address;
+  if(type === "BIP86") return btc.p2tr(pub.slice(1)).address;
+
+  throw new Error("استاندارد ناشناخته");
+}
+
+const paths = [
+  {name:"BIP44 Legacy",type:"BIP44",path:"m/44'/0'/0'/0"},
+  {name:"BIP49 Nested SegWit",type:"BIP49",path:"m/49'/0'/0'/0"},
+  {name:"BIP84 Native SegWit",type:"BIP84",path:"m/84'/0'/0'/0"},
+  {name:"BIP86 Taproot",type:"BIP86",path:"m/86'/0'/0'/0"}
+];
+
+function addResult(item){
+  const box = document.createElement("div");
+  box.className = "result";
+
+  const title = document.createElement("strong");
+  title.textContent = item.name;
+  box.appendChild(title);
+
+  const path = document.createElement("div");
+  path.className = "small";
+  path.textContent = "مسیر: " + item.path;
+  box.appendChild(path);
+
+  const address = document.createElement("div");
+  address.className = "address";
+  address.textContent = item.address;
+  box.appendChild(address);
+
+  const info = document.createElement("div");
+  info.className = item.error ? "red" : "green";
+  info.textContent = item.error
+    ? "خطا: " + item.error
+    : "موجودی: " + (item.balance / 1e8).toFixed(8) +
+      " BTC | تراکنش: " + item.tx;
+  box.appendChild(info);
+
+  if(!item.error){
+    const copy = document.createElement("button");
+    copy.textContent = "کپی آدرس";
+    copy.onclick = async () => {
+      try{
+        await navigator.clipboard.writeText(item.address);
+        copy.textContent = "کپی شد";
+      }catch{
+        copy.textContent = "کپی ناموفق";
+      }
+    };
+    box.appendChild(copy);
+  }
+
+  $("results").appendChild(box);
+}
+
+$("check").onclick = async () => {
+  const phrase = $("phrase").value.trim().toLowerCase().replace(/\s+/g," ");
+  const passphrase = $("passphrase").value;
+  const count = Number($("count").value);
+  const button = $("check");
+
+  clearResults();
+  button.disabled = true;
+
+  let seed;
 
   try{
-   info=await getAddressInfo(address);
-  }catch(e){
-   report('خطای ارتباط: '+e.message);
-   throw new Error('اتصال به سرویس موجودی برقرار نشد. بررسی متوقف شد تا نتیجه اشتباه ثبت نشود.');
-  }
+    if(!phrase) throw new Error("عبارت بازیابی را وارد کن.");
 
-  if(info.txCount>0){
-   gap=0;
-   report(`دارای سابقه تراکنش: ${address}`);
-  }else{
-   gap++;
-  }
-
-  if(info.balance>0){
-   found=true;
-
-   const btc=info.balance/100000000;
-
-   result.innerHTML=`
-    <div class="result">
-    <h3>آدرس دارای موجودی پیدا شد</h3>
-    <p>موجودی: <b>${btc} BTC</b></p>
-    <p>موجودی: ${info.balance} ساتوشی</p>
-    <p>مسیر: ${path}</p>
-    <p>آدرس:</p>
-    <p>${address}</p>
-    <p>تعداد تراکنش‌ها: ${info.txCount}</p>
-    </div>`;
-
-   report('آدرس دارای موجودی پیدا شد. بررسی متوقف شد.');
-   return;
-  }
-
-  await wait(180);
-
-  if(gap>=20){
-   report(`۲۰ آدرس متوالی بدون سابقه؛ پایان این شاخه: ${base}`);
-   break;
-  }
- }
-}
-
-async function run(){
-
- stopped=false;
- found=false;
- result.innerHTML='';
- log.textContent='شروع بررسی...';
-
- start.disabled=true;
- stop.disabled=false;
-
- try{
-  const phrase=document.getElementById('phrase')
-   .value.trim().toLowerCase().replace(/\s+/g,' ');
-
-  const pass=document.getElementById('pass').value;
-
-  if(!bip39.validateMnemonic(phrase)){
-   throw new Error('عبارت بازیابی معتبر نیست یا کلمات آن اشتباه است.');
-  }
-
-  const seed=await bip39.mnemonicToSeed(phrase,pass);
-  const root=bip32.fromSeed(seed);
-
-  const accounts=Number(
-   document.getElementById('accounts').value
-  );
-
-  const limit=Number(
-   document.getElementById('limit').value
-  );
-
-  const purposes=[44,49,84,86];
-
-  for(const purpose of purposes){
-
-   for(let account=0;account<accounts;account++){
-
-    for(const change of [0,1]){
-
-     if(stopped || found) break;
-
-     report(`شروع مسیر BIP${purpose}، حساب ${account}، شاخه ${change}`);
-
-     await scanBranch(
-      root,purpose,account,change,limit
-     );
+    if(!validateMnemonic(phrase,wordlist)){
+      throw new Error("عبارت نامعتبر است یا Checksum درست نیست.");
     }
 
-    if(stopped || found) break;
-   }
+    setStatus("عبارت معتبر است. استخراج آدرس‌ها آغاز شد.");
 
-   if(stopped || found) break;
+    seed = await mnemonicToSeed(phrase,passphrase);
+    const root = HDKey.fromMasterSeed(seed);
+
+    let total = 0;
+    let success = 0;
+    let funded = 0;
+
+    for(const standard of paths){
+      const account = root.derive(standard.path);
+
+      for(let i=0;i<count;i++){
+        total++;
+        setStatus("بررسی " + standard.name + " - آدرس " + (i+1));
+
+        try{
+          const child = account.deriveChild(i);
+          const address = deriveAddress(child,standard.type);
+          const data = await getBalance(address);
+
+          success++;
+          if(data.balance > 0) funded++;
+
+          addResult({
+            name:standard.name + " | شماره " + i,
+            path:standard.path + "/" + i,
+            address,
+            balance:data.balance,
+            tx:data.tx
+          });
+        }catch(e){
+          addResult({
+            name:standard.name + " | شماره " + i,
+            path:standard.path + "/" + i,
+            address:"دریافت ناموفق",
+            error:e.message
+          });
+        }
+      }
+    }
+
+    $("summary").textContent =
+      "کل آدرس‌ها: " + total +
+      " | پاسخ موفق: " + success +
+      " | دارای موجودی: " + funded;
+
+    setStatus("بررسی به پایان رسید.");
+    root.wipePrivateData?.();
+
+  }catch(e){
+    setStatus("خطا: " + e.message);
+  }finally{
+    if(seed) seed.fill(0);
+    button.disabled = false;
+  }
+};
+
+$("singleCheck").onclick = async () => {
+  const address = $("singleAddress").value.trim();
+  const output = $("singleResult");
+
+  output.textContent = "در حال بررسی...";
+
+  if(!address){
+    output.textContent = "آدرس را وارد کن.";
+    return;
   }
 
-  if(!found && !stopped){
-   report('در محدوده بررسی‌شده آدرس دارای موجودی پیدا نشد.');
-   report('ممکن است مسیر یا محدوده مشتق‌سازی کیف پول متفاوت باشد.');
+  try{
+    const d = await getBalance(address);
+    output.textContent =
+      "موجودی: " + (d.balance/1e8).toFixed(8) +
+      " BTC | دریافتی: " + (d.received/1e8).toFixed(8) +
+      " BTC | خرج‌شده: " + (d.spent/1e8).toFixed(8) +
+      " BTC | تراکنش: " + d.tx;
+  }catch(e){
+    output.textContent = "خطا: " + e.message;
   }
-
-  if(stopped){
-   report('بررسی به درخواست کاربر متوقف شد.');
-  }
-
- }catch(e){
-  report('خطا: '+e.message);
- }finally{
-  start.disabled=false;
-  stop.disabled=true;
- }
-}
-
-start.addEventListener('click',run);
-
-stop.addEventListener('click',()=>{
- stopped=true;
- stop.disabled=true;
-});
+};
 </script>
 </body>
 </html>
