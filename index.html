@@ -502,11 +502,11 @@ setBusy('checkBalance',false,'بررسی موجودی');
 
 });
 
-// اجرای خودکار
+// اجرای خودکارتاپیداشدن موجودی
 
 let autoRunning=false;
 
-$('autoRun').addEventListener('click',async()=>{
+$('autoRun').addEventListener('auto',async()=>{
 
 if(autoRunning)auto;
 
@@ -574,7 +574,7 @@ status('autoStatus','اجرای آزمایش متوقف شد: '+e.message,'bad')
 
 autoRunning=false;
 
-setBusy('autoRun',false,'▶ شروع خودکار همه گزینه‌ها');
+setBusy('autoRun',false,'▶ شروع خودکار همه گزینه‌هاتاپیداشدن موجودی');
 
 }
 
