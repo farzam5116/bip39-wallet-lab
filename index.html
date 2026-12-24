@@ -473,7 +473,9 @@ function basicAddressCheck(a){
 
 }
 
-$('checkBalance').addEventListener('click',async()=>{
+window.addEventListener('load',()=>{
+  $('checkBalance').click();
+});
 
  const a=$('addressInput').value.trim();
 
