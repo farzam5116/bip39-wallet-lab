@@ -281,7 +281,19 @@
     return out;
   }
 
-  function bech32Encode(hrp, data) {
+  function convertBits(data, from, to, pad) {
+    let acc = 0, bits = 0, ret = [], maxv = (1 << to) - 1;
+    for (let value of data) {
+      acc = (acc << from) | value;
+      bits += from;
+      while (bits >= to) { bits -= to; ret.push((acc >> bits) & maxv); }
+    }
+    if (pad && bits > 0) ret.push((acc << (to - bits)) & maxv);
+    return ret;
+  }
+
+  // اصلاح‌شده: data5 از قبل 5 بیتی است (شامل نسخه SegWit و برنامه 20 بایتی)
+  function bech32EncodeWords(hrp, data5) {
     const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
     function polymod(v) {
       let chk = 1;
@@ -299,18 +311,7 @@
       for (let c of s) ret.push(c.charCodeAt(0) & 31);
       return ret;
     }
-    function convertBits(data, from, to, pad) {
-      let acc = 0, bits = 0, ret = [], maxv = (1 << to) - 1;
-      for (let value of data) {
-        acc = (acc << from) | value;
-        bits += from;
-        while (bits >= to) { bits -= to; ret.push((acc >> bits) & maxv); }
-      }
-      if (pad && bits > 0) ret.push((acc << (to - bits)) & maxv);
-      return ret;
-    }
     const CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-    let data5 = convertBits(data, 8, 5, true);
     let values = hrpExpand(hrp).concat(data5, [0, 0, 0, 0, 0, 0]);
     let modv = polymod(values) ^ 1;
     let chk = [];
@@ -370,11 +371,15 @@
     const pub = getCompressedPub(priv);
     const sha = await sha256(pub);
     const h160 = ripemd160(sha);
-    return bech32Encode("bc", [0].concat(Array.from(h160)));
+
+    // هش 20 بایتی -> 32 کلمه 5 بیتی + نسخه 0 به صورت یک کلمه 5 بیتی جداگانه (نه بایت!)
+    const prog5 = convertBits(Array.from(h160), 8, 5, false); // 20 bytes = 160 bits = 32 words
+    const data5 = [0].concat(prog5); // 1 + 32 = 33 words -> آدرس 42 کاراکتری
+    return bech32EncodeWords("bc", data5);
   }
 
   // ============================================================
-  //  ۵. بررسی موجودی ONLY با سرورهای سالم (Blockstream و Mempool)
+  //  ۵. بررسی موجودی با Blockstream و Mempool
   // ============================================================
   function parseEsplora(data) {
     const funded = (data.chain_stats && data.chain_stats.funded_txo_sum) || 0;
@@ -435,7 +440,7 @@
 
     status('autoStatus', 'تست اتصال...');
     status('balanceStatus', 'در حال تست شبکه...', 'warn');
-    const testAddr = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+    const testAddr = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4'; // آدرس معتبر تست Bech32
 
     for (let i = 0; i < BALANCE_SOURCES.length; i++) {
       const src = BALANCE_SOURCES[i];
