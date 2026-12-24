@@ -79,7 +79,11 @@
 <h2>🔍 جستجوی خودکار بیت‌کوین</h2>
 
 <div class="card">
-  <div class="counter">تعداد تلاش: <span id="cycleCount">0</span></div>
+  <div class="counter">
+    تعداد تلاش: <span id="cycleCount">0</span> |
+    پیدا شده: <span id="foundCount">0</span> |
+    سرور فعال: <span id="activeServer">—</span>
+  </div>
   <button id="autoRun">▶ شروع</button>
   <button id="autoStop">■ توقف</button>
   <button id="testNet">🌐 تست اتصال API</button>
@@ -370,22 +374,7 @@
   }
 
   // ============================================================
-  //  ۵. fetch با تایم‌اوت
-  // ============================================================
-  async function fetchJson(url, timeoutMs) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs || 8000);
-    try {
-      const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  // ============================================================
-  //  ۶. بررسی تک‌به‌تک APIها (ترتیبی برای جلوگیری از شلوغی 4G)
+  //  ۵. بررسی موجودی ONLY با سرورهای سالم (Blockstream و Mempool)
   // ============================================================
   function parseEsplora(data) {
     const funded = (data.chain_stats && data.chain_stats.funded_txo_sum) || 0;
@@ -395,14 +384,6 @@
 
   const BALANCE_SOURCES = [
     {
-      name: 'Blockchair',
-      build: (addr) => 'https://api.blockchair.com/bitcoin/dashboards/address/' + addr,
-      parse: (data, addr) => {
-        const info = data && data.data && data.data[addr] && data.data[addr].address;
-        return Number((info && info.balance) || 0) / 1e8;
-      }
-    },
-    {
       name: 'Blockstream',
       build: (addr) => 'https://blockstream.info/api/address/' + addr,
       parse: (data) => parseEsplora(data)
@@ -411,127 +392,73 @@
       name: 'Mempool',
       build: (addr) => 'https://mempool.space/api/address/' + addr,
       parse: (data) => parseEsplora(data)
-    },
-    {
-      name: 'Guarda',
-      build: (addr) => 'https://btcbook.guarda.co/api/v2/address/' + addr,
-      parse: (data) => Number(data.balance || 0) / 1e8
-    },
-    {
-      name: 'Trezor',
-      build: (addr) => 'https://btc1.trezor.io/api/v2/address/' + addr,
-      parse: (data) => Number(data.balance || 0) / 1e8
-    },
-    {
-      name: 'Proxy-Blockstream',
-      build: (addr) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://blockstream.info/api/address/' + addr),
-      parse: (data) => parseEsplora(data)
-    },
-    {
-      name: 'Blockchain.info',
-      build: (addr) => 'https://blockchain.info/q/addressbalance/' + addr,
-      rawText: true,
-      parseText: (txt) => Number(txt) / 1e8
     }
   ];
 
-  async function checkBalance(address, onProgress) {
+  async function fetchJson(url, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 5000);
+    try {
+      const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function checkBalance(address) {
     let lastErr = '';
     for (let i = 0; i < BALANCE_SOURCES.length; i++) {
       const src = BALANCE_SOURCES[i];
-      if (onProgress) onProgress('تست ' + src.name + ' (' + (i + 1) + '/' + BALANCE_SOURCES.length + ')...');
       try {
-        if (src.rawText) {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 8000);
-          try {
-            const res = await fetch(src.build(address), { signal: controller.signal, cache: 'no-store' });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const txt = await res.text();
-            return { balance: src.parseText(txt), source: src.name };
-          } finally {
-            clearTimeout(timer);
-          }
-        } else {
-          const data = await fetchJson(src.build(address), 8000);
-          const bal = src.parse(data, address);
-          if (isNaN(bal)) throw new Error('پاسخ نامعتبر');
-          return { balance: bal, source: src.name };
-        }
+        const data = await fetchJson(src.build(address), 5000);
+        const bal = src.parse(data);
+        if (isNaN(bal)) throw new Error('پاسخ نامعتبر');
+        return { balance: bal, source: src.name };
       } catch (e) {
         lastErr = src.name + ': ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || e));
       }
     }
-    throw new Error('همه سرورها ناموفق بودند — آخرین خطا: ' + lastErr);
+    throw new Error(lastErr);
   }
 
   // ============================================================
-  //  ۷. تست اتصال گام‌به‌گام
+  //  ۶. تست اتصال سریع
   // ============================================================
   let testing = false;
   async function testNetwork() {
     if (testing) return;
     testing = true;
     const lines = [];
-    function addLine(s) {
-      lines.push(s);
-      logNet(lines.join('\n'));
-    }
+    function addLine(s) { lines.push(s); logNet(lines.join('\n')); }
 
     status('autoStatus', 'تست اتصال...');
     status('balanceStatus', 'در حال تست شبکه...', 'warn');
-    logNet('شروع تست...\n');
-
-    // ۱. تست اتصال پایه به GitHub API
-    addLine('[1] api.github.com (تست اینترنت خارجی):');
-    try {
-      const c = new AbortController();
-      const t = setTimeout(() => c.abort(), 6000);
-      const r = await fetch('https://api.github.com/zen', { signal: c.signal, cache: 'no-store' });
-      clearTimeout(t);
-      addLine('   OK (HTTP ' + r.status + ')');
-      status('balanceStatus', 'اینترنت خارجی از طریق مرورگر باز است. حالا تست APIهای بلاک‌چین...', 'warn');
-    } catch (e) {
-      addLine('   FAIL: ' + (e.name === 'AbortError' ? 'Timeout (احتمالاً VPN روی Chrome اعمال نمی‌شود یا Split Tunneling فعال است)' : e.message));
-    }
-
-    // ۲. تست آدرس معروف (Satoshi genesis) روی هر API
     const testAddr = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
-    addLine('\n[2] تست سرورهای موجودی با آدرس معروف:');
 
     for (let i = 0; i < BALANCE_SOURCES.length; i++) {
       const src = BALANCE_SOURCES[i];
       addLine('• ' + src.name + ' ...');
       try {
-        if (src.rawText) {
-          const c = new AbortController();
-          const t = setTimeout(() => c.abort(), 8000);
-          const r = await fetch(src.build(testAddr), { signal: c.signal, cache: 'no-store' });
-          clearTimeout(t);
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          const txt = await r.text();
-          addLine('   OK → ' + src.parseText(txt).toFixed(4) + ' BTC');
-        } else {
-          const data = await fetchJson(src.build(testAddr), 8000);
-          const bal = src.parse(data, testAddr);
-          addLine('   OK → ' + bal.toFixed(4) + ' BTC');
-        }
+        const data = await fetchJson(src.build(testAddr), 5000);
+        const bal = src.parse(data);
+        addLine('   OK → ' + bal.toFixed(4) + ' BTC');
       } catch (e) {
-        addLine('   FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطای CORS/شبکه')));
+        addLine('   FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
       }
     }
-
-    addLine('\nپایان تست.');
-    status('balanceStatus', 'تست شبکه پایان یافت. نتیجه را در کادر پایین ببینید.', 'ok');
+    status('balanceStatus', 'تست شبکه پایان یافت.', 'ok');
     testing = false;
   }
 
   // ============================================================
-  //  ۸. حلقه پیوسته
+  //  ۷. حلقه پیوسته
   // ============================================================
   let running = false;
   let stopped = false;
   let count = 0;
+  let found = 0;
 
   async function runCycle() {
     if (!running || stopped) return;
@@ -553,13 +480,14 @@
 
       status('autoStatus', 'چرخه ' + count + ' — بررسی موجودی...');
       try {
-        const res = await checkBalance(addr, (msg) => {
-          status('balanceStatus', msg, 'warn');
-        });
+        const res = await checkBalance(addr);
+        $('activeServer').textContent = res.source;
         setVal('balanceInput', res.balance.toFixed(8) + ' BTC (' + res.source + ')');
         status('balanceStatus', 'موجودی دریافت شد از ' + res.source, 'ok');
 
         if (res.balance > 0) {
+          found++;
+          $('foundCount').textContent = found;
           status('autoStatus', '🎉 موجودی پیدا شد: ' + res.balance.toFixed(8) + ' BTC — توقف', 'ok');
           stopped = true;
           running = false;
@@ -567,7 +495,7 @@
         }
       } catch (apiErr) {
         setVal('balanceInput', '—');
-        status('balanceStatus', 'خطای API: ' + apiErr.message, 'warn');
+        status('balanceStatus', 'خطای API: ' + apiErr.message + ' — ادامه...', 'warn');
       }
 
       status('autoStatus', 'چرخه ' + count + ' کامل شد. ادامه...', 'ok');
@@ -575,7 +503,7 @@
       status('autoStatus', 'چرخه ' + count + ' خطا: ' + (e && e.message ? e.message : e), 'bad');
     } finally {
       if (running && !stopped) {
-        setTimeout(runCycle, 500);
+        setTimeout(runCycle, 300);
       }
     }
   }
@@ -585,6 +513,7 @@
     running = true;
     stopped = false;
     count = 0;
+    $('cycleCount').textContent = 0;
     status('autoStatus', 'شروع شد...');
     runCycle();
   }
