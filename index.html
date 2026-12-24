@@ -104,7 +104,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:24px}
  <p class="muted">
  با شروع، به مدت ۵ دقیقه عبارت‌های آزمایشی تازه تولید،
  اعتبارسنجی و به آدرس عمومی تبدیل می‌شوند.
- این حالت موجودی آدرس‌ها را جستجو نمی‌کند.
+ این حالت موجودی آدرس‌ها را جستجو می‌کند.
  </p>
 
  <div class="row">
@@ -189,13 +189,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:24px}
 
  <input id="addressInput" dir="ltr"
  placeholder="bc1... یا 1... یا 3..."
- autocomplete="off" spellcheck="false">
+ autocomplete="on" spellcheck="false">
 
  <div class="row" style="margin-top:9px">
-  <button class="btn" id="checkBalance">بررسی موجودی</button>
-  <button class="btn secondary" id="useDerived">
+  <auto class="btn" id="checkBalance">بررسی موجودی</auto start>
+  <auto class="btn secondary" id="useDerived">
    استفاده از آدرس ساخته‌شده
-  </button>
+  </auto>
  </div>
 
  <label>موجودی تأییدشده</label>
