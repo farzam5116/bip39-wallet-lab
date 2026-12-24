@@ -491,108 +491,59 @@ status('balanceStatus',e.message,'bad');
 
 // اجرای خودکار
 
-    (function () {
-    let running = false;
-    let count = 0;
-    let libs = null;
+$('autoRun').addEventListener('click',async()=>{
 
-    function $(id) { return document.getElementById(id); }
+try{
 
-    function status(id, text, cls) {
-        const el = $(id);
-        if (el) {
-            el.textContent = text;
-            el.className = cls || '';
-        }
-    }
+status('autoStatus','در حال تولید عبارت...');
 
-    async function runCycle() {
-        if (!running) return;
-        count++;
+const l=await loadLibs();
 
-        try {
-            status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
+const strength=Number($('wordCount').value);
 
-            const strength = Number($('wordCount').value);
-            const generatedPhrase = libs.generateMnemonic(libs.wordlist, strength);
-            showWords(generatedPhrase);
-            $('phraseInput').value = generatedPhrase;
-            status('genStatus', 'عبارت تولید شد.', 'ok');
+generatedPhrase=l.generateMnemonic(l.wordlist,strength);
 
-            status('autoStatus', 'چرخه ' + count + ' — اعتبارسنجی...');
-            if (!libs.validateMnemonic(generatedPhrase, libs.wordlist))
-                throw Error('اعتبارسنجی ناموفق');
-            status('validateStatus', 'عبارت معتبر است.', 'ok');
+showWords(generatedPhrase);
 
-            status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس...');
-            const derived = deriveAddress(generatedPhrase, libs);
-            $('derivedAddress').textContent = derived;
-            $('addressInput').value = derived;
-            status('deriveStatus', 'آدرس ساخته شد.', 'ok');
+$('phraseInput').value=generatedPhrase;
 
-            status('autoStatus', 'چرخه ' + count + ' — بررسی موجودی...');
-            const balance = await checkBalance(derived);
-            $('balanceResult').textContent = balance.toFixed(8) + ' BTC';
-            status('balanceStatus', 'موجودی دریافت شد.', 'ok');
+status('genStatus','عبارت تولید شد.','ok');
 
-            status('autoStatus', 'چرخه ' + count + ' کامل شد.', 'ok');
+status('autoStatus','در حال اعتبارسنجی...');
 
-            if (balance > 0) {
-                status('autoStatus', '🎉 موجودی: ' + balance.toFixed(8) + ' BTC — توقف', 'ok');
-                running = false;
-                return;
-            }
+if(!l.validateMnemonic(generatedPhrase,l.wordlist))
+throw Error('اعتبارسنجی ناموفق');
 
-        } catch (e) {
-            status('autoStatus', 'خطا: ' + (e && e.message ? e.message : e), 'bad');
-        }
+status('validateStatus','عبارت معتبر است.','ok');
 
-        // چرخه بعدی با تأخیر — UI فریز نمی‌شود
-        if (running) {
-            setTimeout(runCycle, 3000);
-        }
-    }
+status('autoStatus','در حال ساخت آدرس...');
 
-    async function start() {
-        if (running) return;
-        running = true;
-        count = 0;
+derived=deriveAddress(generatedPhrase,l);
 
-        try {
-            status('autoStatus', 'بارگذاری کتابخانه...');
-            libs = await loadLibs();
-        } catch (e) {
-            status('autoStatus', 'خطا در بارگذاری: ' + e.message, 'bad');
-            running = false;
-            return;
-        }
+$('derivedAddress').textContent=derived;
 
-        runCycle();
-    }
+$('addressInput').value=derived;
 
-    function stop() {
-        running = false;
-        status('autoStatus', 'توقف شد.', 'bad');
-    }
+status('deriveStatus','آدرس ساخته شد.','ok');
 
-    // انتظار برای بارگذاری DOM
-    function init() {
-        const btn = $('autoRun');
-        if (btn) {
-            btn.addEventListener('click', start);
-        } else {
-            console.error('دکمه autoRun پیدا نشد');
-        }
+status('autoStatus','در حال بررسی موجودی...');
 
-        const stopBtn = $('autoStop');
-        if (stopBtn) {
-            stopBtn.addEventListener('click', stop);
-        }
-    }
+const balance=await checkBalance(derived);
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
-})();
+$('balanceResult').textContent=balance.toFixed(8)+' BTC';
+
+status('balanceStatus','موجودی دریافت شد.','ok');
+
+status('autoStatus','آزمایش کامل شد.','ok');
+
+}catch(e){
+
+status('autoStatus','خطا: '+e.message,'bad');
+
+}
+
+});
+
+</script>
+</body>
+</html>
