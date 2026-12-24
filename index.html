@@ -492,57 +492,73 @@ status('balanceStatus',e.message,'bad');
 // اجرای خودکار
 
 $('autoRun').addEventListener('click', async () => {
-    let running = true;
+    // جلوگیری از اجرای همزمان دو حلقه
+    if (window.__autoRunning) return;
+    window.__autoRunning = true;
+
     let count = 0;
+    let libs = null;
 
-    // تابع توقف (اختیاری) - با کلیک دوباره روی دکمه متوقف می‌شود
-    const stopHandler = () => { running = false; };
-    $('autoRun').addEventListener('click', stopHandler, { once: true });
+    try {
+        status('autoStatus', 'بارگذاری کتابخانه...');
+        libs = await loadLibs();
+    } catch (e) {
+        status('autoStatus', 'خطا در بارگذاری کتابخانه: ' + e.message, 'bad');
+        window.__autoRunning = false;
+        return;
+    }
 
-    while (running) {
+    while (window.__autoRunning) {
         count++;
         try {
-            status('autoStatus', `چرخه #${count} — در حال تولید عبارت...`);
+            status('autoStatus', `چرخه #${count} — تولید عبارت...`);
 
-            const l = await loadLibs();
             const strength = Number($('wordCount').value);
-            const generatedPhrase = l.generateMnemonic(l.wordlist, strength);
+            const generatedPhrase = libs.generateMnemonic(libs.wordlist, strength);
             showWords(generatedPhrase);
             $('phraseInput').value = generatedPhrase;
             status('genStatus', 'عبارت تولید شد.', 'ok');
 
-            status('autoStatus', `چرخه #${count} — در حال اعتبارسنجی...`);
-            if (!l.validateMnemonic(generatedPhrase, l.wordlist))
+            status('autoStatus', `چرخه #${count} — اعتبارسنجی...`);
+            if (!libs.validateMnemonic(generatedPhrase, libs.wordlist))
                 throw Error('اعتبارسنجی ناموفق');
             status('validateStatus', 'عبارت معتبر است.', 'ok');
 
-            status('autoStatus', `چرخه #${count} — در حال ساخت آدرس...`);
-            derived = deriveAddress(generatedPhrase, l);
+            status('autoStatus', `چرخه #${count} — ساخت آدرس...`);
+            const derived = deriveAddress(generatedPhrase, libs);
             $('derivedAddress').textContent = derived;
             $('addressInput').value = derived;
             status('deriveStatus', 'آدرس ساخته شد.', 'ok');
 
-            status('autoStatus', `چرخه #${count} — در حال بررسی موجودی...`);
+            status('autoStatus', `چرخه #${count} — بررسی موجودی...`);
             const balance = await checkBalance(derived);
             $('balanceResult').textContent = balance.toFixed(8) + ' BTC';
             status('balanceStatus', 'موجودی دریافت شد.', 'ok');
 
-            status('autoStatus', `چرخه #${count} آزمایش کامل شد.`, 'ok');
+            status('autoStatus', `چرخه #${count} کامل شد.`, 'ok');
 
-            // اگر موجودی پیدا شد، توقف کن (اختیاری - اگر می‌خواهید ادامه دهد حذف کنید)
             if (balance > 0) {
-                status('autoStatus', `🎉 موجودی پیدا شد: ${balance.toFixed(8)} BTC — توقف`, 'ok');
+                status('autoStatus', `🎉 موجودی: ${balance.toFixed(8)} BTC — توقف`, 'ok');
+                window.__autoRunning = false;
                 break;
             }
 
         } catch (e) {
-            status('autoStatus', `چرخه #${count} خطا: ${e.message}`, 'bad');
-            // ادامه به چرخه بعدی، نه توقف
+            status('autoStatus', `چرخه #${count} خطا: ${e.message} — ادامه...`, 'bad');
         }
 
-        // فاصله بین چرخه‌ها (برای جلوگیری از بلاک شدن و فشار به سرور)
+        // تأخیر بین چرخه‌ها
         await new Promise(r => setTimeout(r, 5000));
     }
 
+    window.__autoRunning = false;
     status('autoStatus', 'توقف شد.', 'bad');
 });
+
+// دکمه توقف جداگانه (اگر دارید)
+const stopBtn = $('autoStop');
+if (stopBtn) {
+    stopBtn.addEventListener('click', () => {
+        window.__autoRunning = false;
+    });
+}
