@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -28,6 +27,7 @@ label{display:block;margin-top:12px}
 </head>
 <body>
 <main>
+
 <h2>₿ BIP39 Wallet Lab Pro</h2>
 <p class="small">ابزار شخصی ساخت و بررسی کیف پول بیت‌کوین</p>
 
@@ -55,7 +55,7 @@ placeholder="عبارت بازیابی را وارد یا تولید کن"></tex
 <select id="count">
 <option value="1">۱ آدرس</option>
 <option value="5">۵ آدرس</option>
-<option value="110" selected>۱۰ آدرس</option>
+<option value="10" selected>۱۰ آدرس</option>
 </select>
 
 <button id="check">اعتبارسنجی و بررسی آدرس‌ها</button>
@@ -76,9 +76,11 @@ placeholder="عبارت بازیابی را وارد یا تولید کن"></tex
 </div>
 
 <p class="small">
-عبارت بازیابی را در نسخه آنلاین وارد نکن. این ابزار برای کیف پول خودت است.
+عبارت بازیابی را در نسخه آنلاین وارد نکن.
+این ابزار برای کیف پول خودت است.
 عبارت و کلید خصوصی به APIهای موجودی ارسال نمی‌شوند.
 </p>
+
 </main>
 
 <script type="module">
@@ -132,7 +134,7 @@ $("generate").onclick = () => {
     const strength = $("wordCount").value === "24" ? 256 : 128;
     $("phrase").value = generateMnemonic(wordlist, strength);
     clearResults();
-    setStatus("عبارت جدید با موفقیت تولید شد. آن را امن نگهداری کن.");
+    setStatus("عبارت جدید تولید شد.");
   }catch(e){
     setStatus("خطا در تولید: " + e.message);
   }
@@ -216,27 +218,25 @@ function addResult(item){
   box.appendChild(address);
 
   const info = document.createElement("div");
-  info.className = item.error ? "red" : "green";
-  info.textContent = item.error
-    ? "خطا: " + item.error
-    : "موجودی: " + (item.balance / 1e8).toFixed(8) +
-      " BTC | تراکنش: " + item.tx;
+  info.className = "green";
+  info.textContent =
+    "موجودی: " + (item.balance / 1e8).toFixed(8) +
+    " BTC | تراکنش: " + item.tx;
+
   box.appendChild(info);
 
-  if(!item.error){
-    const copy = document.createElement("button");
-    copy.textContent = "کپی آدرس";
-    copy.onclick = async () => {
-      try{
-        await navigator.clipboard.writeText(item.address);
-        copy.textContent = "کپی شد";
-      }catch{
-        copy.textContent = "کپی ناموفق";
-      }
-    };
-    box.appendChild(copy);
-  }
+  const copy = document.createElement("button");
+  copy.textContent = "کپی آدرس";
+  copy.onclick = async () => {
+    try{
+      await navigator.clipboard.writeText(item.address);
+      copy.textContent = "کپی شد";
+    }catch{
+      copy.textContent = "کپی ناموفق";
+    }
+  };
 
+  box.appendChild(copy);
   $("results").appendChild(box);
 }
 
@@ -266,13 +266,19 @@ $("check").onclick = async () => {
     let total = 0;
     let success = 0;
     let funded = 0;
+    let errors = 0;
 
     for(const standard of paths){
       const account = root.derive(standard.path);
 
       for(let i=0;i<count;i++){
         total++;
-        setStatus("بررسی " + standard.name + " - آدرس " + (i+1));
+
+        setStatus(
+          "بررسی " + standard.name +
+          " - آدرس " + (i+1) +
+          "\nکل آدرس‌های بررسی‌شده: " + total
+        );
 
         try{
           const child = account.deriveChild(i);
@@ -280,22 +286,23 @@ $("check").onclick = async () => {
           const data = await getBalance(address);
 
           success++;
-          if(data.balance > 0) funded++;
 
-          addResult({
-            name:standard.name + " | شماره " + i,
-            path:standard.path + "/" + i,
-            address,
-            balance:data.balance,
-            tx:data.tx
-          });
+          // فقط موجودی مثبت در نتایج نمایش داده می‌شود.
+          if(data.balance > 0){
+            funded++;
+
+            addResult({
+              name:standard.name + " | شماره " + i,
+              path:standard.path + "/" + i,
+              address,
+              balance:data.balance,
+              tx:data.tx
+            });
+          }
+
         }catch(e){
-          addResult({
-            name:standard.name + " | شماره " + i,
-            path:standard.path + "/" + i,
-            address:"دریافت ناموفق",
-            error:e.message
-          });
+          errors++;
+          // آدرس‌های دارای خطا نیز ذخیره نمی‌شوند.
         }
       }
     }
@@ -303,9 +310,15 @@ $("check").onclick = async () => {
     $("summary").textContent =
       "کل آدرس‌ها: " + total +
       " | پاسخ موفق: " + success +
-      " | دارای موجودی: " + funded;
+      " | دارای موجودی: " + funded +
+      " | خطاها: " + errors;
 
-    setStatus("بررسی به پایان رسید.");
+    setStatus(
+      "بررسی به پایان رسید.\n" +
+      "فقط آدرس‌های دارای موجودی مثبت نمایش داده شدند.\n" +
+      "آدرس‌های بدون موجودی و آدرس‌های دارای خطا ذخیره نشدند."
+    );
+
     root.wipePrivateData?.();
 
   }catch(e){
@@ -329,11 +342,13 @@ $("singleCheck").onclick = async () => {
 
   try{
     const d = await getBalance(address);
+
     output.textContent =
       "موجودی: " + (d.balance/1e8).toFixed(8) +
       " BTC | دریافتی: " + (d.received/1e8).toFixed(8) +
       " BTC | خرج‌شده: " + (d.spent/1e8).toFixed(8) +
       " BTC | تراکنش: " + d.tx;
+
   }catch(e){
     output.textContent = "خطا: " + e.message;
   }
