@@ -225,8 +225,8 @@ async function scanBranch(root,purpose,account,change,maxIndex){
 
   await wait(180);
 
-  if(gap>=90){
-   report(`۹۰ آدرس متوالی بدون سابقه؛ پایان این شاخه: ${base}`);
+  if(gap>=20){
+   report(`۲۰ آدرس متوالی بدون سابقه؛ پایان این شاخه: ${base}`);
    break;
   }
  }
