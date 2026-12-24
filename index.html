@@ -490,29 +490,42 @@ status('balanceStatus',e.message,'bad');
 });
 
 // اجرای خودکار
-$('autoRun').addEventListener('click', async () => {
-    if (window.__running) return;
-    window.__running = true;
-    let count = 0;
 
-    while (window.__running) {
+    (function () {
+    let running = false;
+    let count = 0;
+    let libs = null;
+
+    function $(id) { return document.getElementById(id); }
+
+    function status(id, text, cls) {
+        const el = $(id);
+        if (el) {
+            el.textContent = text;
+            el.className = cls || '';
+        }
+    }
+
+    async function runCycle() {
+        if (!running) return;
         count++;
+
         try {
-            status('autoStatus', 'چرخه ' + count + ' — در حال تولید عبارت...');
-            const l = await loadLibs();
+            status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
+
             const strength = Number($('wordCount').value);
-            const generatedPhrase = l.generateMnemonic(l.wordlist, strength);
+            const generatedPhrase = libs.generateMnemonic(libs.wordlist, strength);
             showWords(generatedPhrase);
             $('phraseInput').value = generatedPhrase;
             status('genStatus', 'عبارت تولید شد.', 'ok');
 
             status('autoStatus', 'چرخه ' + count + ' — اعتبارسنجی...');
-            if (!l.validateMnemonic(generatedPhrase, l.wordlist))
+            if (!libs.validateMnemonic(generatedPhrase, libs.wordlist))
                 throw Error('اعتبارسنجی ناموفق');
             status('validateStatus', 'عبارت معتبر است.', 'ok');
 
             status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس...');
-            const derived = deriveAddress(generatedPhrase, l);
+            const derived = deriveAddress(generatedPhrase, libs);
             $('derivedAddress').textContent = derived;
             $('addressInput').value = derived;
             status('deriveStatus', 'آدرس ساخته شد.', 'ok');
@@ -524,10 +537,62 @@ $('autoRun').addEventListener('click', async () => {
 
             status('autoStatus', 'چرخه ' + count + ' کامل شد.', 'ok');
 
+            if (balance > 0) {
+                status('autoStatus', '🎉 موجودی: ' + balance.toFixed(8) + ' BTC — توقف', 'ok');
+                running = false;
+                return;
+            }
+
         } catch (e) {
-            status('autoStatus', 'خطا: ' + e.message, 'bad');
+            status('autoStatus', 'خطا: ' + (e && e.message ? e.message : e), 'bad');
         }
 
-        await new Promise(r => setTimeout(r, 3000));
+        // چرخه بعدی با تأخیر — UI فریز نمی‌شود
+        if (running) {
+            setTimeout(runCycle, 3000);
+        }
     }
-});
+
+    async function start() {
+        if (running) return;
+        running = true;
+        count = 0;
+
+        try {
+            status('autoStatus', 'بارگذاری کتابخانه...');
+            libs = await loadLibs();
+        } catch (e) {
+            status('autoStatus', 'خطا در بارگذاری: ' + e.message, 'bad');
+            running = false;
+            return;
+        }
+
+        runCycle();
+    }
+
+    function stop() {
+        running = false;
+        status('autoStatus', 'توقف شد.', 'bad');
+    }
+
+    // انتظار برای بارگذاری DOM
+    function init() {
+        const btn = $('autoRun');
+        if (btn) {
+            btn.addEventListener('click', start);
+        } else {
+            console.error('دکمه autoRun پیدا نشد');
+        }
+
+        const stopBtn = $('autoStop');
+        if (stopBtn) {
+            stopBtn.addEventListener('click', stop);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
