@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جستجوی خودکار بیت‌کوین — نسخه v6 موبایل</title>
+<title>جستجوی خودکار بیت‌کوین — نسخه v7</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Tahoma, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 16px; font-size: 15px; }
@@ -45,7 +45,7 @@
 </head>
 <body>
 
-<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v6 — Mempool First</span></h2>
+<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v7 — پایدار برای موبایل</span></h2>
 
 <div class="card">
   <div class="counter">
@@ -64,7 +64,7 @@
   <div class="row">
     <label>حالت اسکن</label>
     <select id="scanMode">
-      <option value="single">تک‌نوع (سریع‌تر و کم‌مصرف‌تر)</option>
+      <option value="single">تک‌نوع (پیشنهادی برای موبایل)</option>
       <option value="all">همه انواع (BIP44 + BIP49 + BIP84 + BIP86)</option>
     </select>
   </div>
@@ -89,11 +89,11 @@
   </div>
   <div class="row">
     <label>تأخیر بین چرخه‌ها (میلی‌ثانیه)</label>
-    <input id="delayMs" type="number" value="2500" min="500" max="15000">
+    <input id="delayMs" type="number" value="3000" min="500" max="15000">
   </div>
   <div class="row">
     <label>حداکثر تعداد چرخه (0 = بی‌نهایت)</label>
-    <input id="maxCycles" type="number" value="50" min="0">
+    <input id="maxCycles" type="number" value="30" min="0">
   </div>
 </div>
 
@@ -402,62 +402,56 @@
   }
 
   // ============================================================
-  //  منابع API — Mempool اول (تست‌شده روی گوشی شما) + پشتیبان‌ها
+  //  منابع API: Mempool از طریق دو پروکسی CORS + Blockchair مستقیم
   // ============================================================
-  const cooldowns = {};
+  function parseEsplora(data) {
+    let inner = data;
+    if (data && typeof data.contents === 'string') {
+      inner = JSON.parse(data.contents);
+    }
+    const c = inner.chain_stats || {};
+    const m = inner.mempool_stats || {};
+    const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
+    const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
+    return { confirmed, unconfirmed, total: confirmed + unconfirmed };
+  }
+
   const BALANCE_SOURCES = [
     {
-      name: 'Mempool',
-      build: (a) => 'https://mempool.space/api/address/' + a,
-      parseDetailed: (data) => {
-        const c = data.chain_stats || {}, m = data.mempool_stats || {};
-        const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
-        const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
-        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
-      }
+      name: 'Mempool (AllOrigins)',
+      build: (a) => 'https://api.allorigins.win/get?url=' + encodeURIComponent('https://mempool.space/api/address/' + a),
+      timeout: 15000,
+      parseDetailed: parseEsplora
     },
     {
-      name: 'BullBitcoin',
-      build: (a) => 'https://mempool.bullbitcoin.com/api/address/' + a,
-      parseDetailed: (data) => {
-        const c = data.chain_stats || {}, m = data.mempool_stats || {};
-        const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
-        const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
-        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
-      }
+      name: 'Mempool (CodeTabs)',
+      build: (a) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent('https://mempool.space/api/address/' + a),
+      timeout: 15000,
+      parseDetailed: parseEsplora
     },
     {
-      name: 'Blockstream',
-      build: (a) => 'https://blockstream.info/api/address/' + a,
+      name: 'Blockchair',
+      build: (a) => 'https://api.blockchair.com/bitcoin/dashboards/address/' + a,
+      timeout: 15000,
       parseDetailed: (data) => {
-        const c = data.chain_stats || {}, m = data.mempool_stats || {};
-        const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
-        const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
+        const map = (data && data.data) ? data.data : {};
+        const keys = Object.keys(map);
+        if (!keys.length) throw new Error('پاسخ نامعتبر');
+        const entry = map[keys[0]];
+        const d = (entry && entry.address) ? entry.address : {};
+        const confirmed = (d.balance || 0) / 1e8;
+        const unconfirmed = (d.unconfirmed_balance || 0) / 1e8;
         return { confirmed, unconfirmed, total: confirmed + unconfirmed };
-      }
-    },
-    {
-      name: 'BlockchainInfo',
-      build: (a) => 'https://blockchain.info/balance?active=' + a,
-      parseDetailed: (data, addr) => {
-        // ساختار: { "<ADDR>": { final_balance: satoshis, ... } }
-        const key = Object.keys(data)[0];
-        const entry = data[key] || {};
-        const total = (entry.final_balance || 0) / 1e8;
-        return { confirmed: total, unconfirmed: 0, total: total };
       }
     }
   ];
 
   async function fetchJson(url, timeoutMs) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs || 12000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 15000);
     try {
       const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-      if (res.status === 429) {
-        const err = new Error('HTTP 429');
-        err.is429 = true; throw err;
-      }
+      if (res.status === 429) { const e = new Error('HTTP 429'); e.is429 = true; throw e; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
     } finally { clearTimeout(timer); }
@@ -466,26 +460,20 @@
   async function checkBalanceSequential(address) {
     const errs = [];
     for (const src of BALANCE_SOURCES) {
-      const now = Date.now();
-      if (cooldowns[src.name] && now < cooldowns[src.name]) {
-        errs.push(src.name + ': cooldown');
-        continue;
-      }
       try {
-        const data = await fetchJson(src.build(address), src.timeout || 12000);
-        const bal = src.parseDetailed(data, address);
+        const data = await fetchJson(src.build(address), src.timeout || 15000);
+        const bal = src.parseDetailed(data);
         if (isNaN(bal.total) || bal.total < 0) throw new Error('پاسخ نامعتبر');
         return { ...bal, source: src.name };
       } catch (e) {
-        if (e.is429) cooldowns[src.name] = now + 60000;
-        errs.push(src.name + ': ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
+        errs.push(src.name + ': ' + (e.name === 'AbortError' ? 'تایم‌اوت' : (e.message || 'خطا')));
       }
     }
     throw new Error(errs.join(' | '));
   }
 
-  // IndexedDB
-  const DB_NAME = 'btc-finder-v6';
+  // ذخیره‌سازی IndexedDB
+  const DB_NAME = 'btc-finder-v7';
   const STORE_NAME = 'found';
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -559,13 +547,12 @@
       <div class="row"><label>تأییدنشده</label><input value="${res.unconfirmed.toFixed(8)} BTC" readonly></div>
     `;
   }
-  function showAllResults(results, fallbackAddr) {
+  function showAllResults(results) {
     let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th></tr>';
     for (const r of results) {
-      const addr = r.address || fallbackAddr || '—';
       html += `<tr class="${(r.total || 0) > 0 ? 'found-row' : ''}">
         <td><span class="tag ${r.type}">${typeLabel(r.type)}</span></td>
-        <td>${addr}</td>
+        <td>${r.address}</td>
         <td>${(r.total || 0).toFixed(8)}</td>
         <td>${(r.confirmed || 0).toFixed(8)}</td>
         <td>${(r.unconfirmed || 0).toFixed(8)}</td>
@@ -582,21 +569,15 @@
     const lines = [];
     function addLine(s) { lines.push(s); logNet(lines.join('\n')); }
     status('autoStatus', 'تست اتصال...');
-    const testAddrs = [
-      ['SegWit', 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4'],
-      ['Taproot', 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr']
-    ];
+    const testAddr = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
     for (const src of BALANCE_SOURCES) {
       addLine('• ' + src.name + ' ...');
-      for (const [label, addr] of testAddrs) {
-        try {
-          const data = await fetchJson(src.build(addr), src.timeout || 12000);
-          const bal = src.parseDetailed(data, addr);
-          addLine('   ' + label + ' OK → ' + bal.total.toFixed(4) + ' BTC');
-        } catch (e) {
-          addLine('   ' + label + ' FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
-        }
-        await new Promise(r => setTimeout(r, 400));
+      try {
+        const data = await fetchJson(src.build(testAddr), src.timeout || 15000);
+        const bal = src.parseDetailed(data);
+        addLine('   موفق → ' + bal.total.toFixed(4) + ' BTC');
+      } catch (e) {
+        addLine('   ناموفق: ' + (e.name === 'AbortError' ? 'تایم‌اوت' : (e.message || 'خطا')));
       }
     }
     status('balanceStatus', 'تست شبکه پایان یافت.', 'ok');
@@ -650,7 +631,7 @@
           results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
           status('balanceStatus', 'خطای API برای ' + type + ': ' + apiErr.message, 'warn');
         }
-        if (types.length > 1) await new Promise(r => setTimeout(r, 2000));
+        if (types.length > 1) await new Promise(r => setTimeout(r, 2500));
       }
 
       if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
@@ -662,7 +643,7 @@
       status('autoStatus', 'خطا: ' + (e && e.message ? e.message : e), 'bad');
     } finally {
       if (running && !stopped) {
-        const delay = Number($('delayMs').value) || 2500;
+        const delay = Number($('delayMs').value) || 3000;
         setTimeout(runCycle, delay);
       }
     }
@@ -684,7 +665,7 @@
       } catch (e) {
         results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
       }
-      if (types.length > 1) await new Promise(r => setTimeout(r, 2000));
+      if (types.length > 1) await new Promise(r => setTimeout(r, 2500));
     }
     if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
     else showAllResults(results);
@@ -709,7 +690,7 @@
         let res = { total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' };
         try { res = await checkBalanceSequential(addr); } catch (e) {}
         results.push({ type, address: addr, ...res });
-        await new Promise(r => setTimeout(r, 1500));
+        await new Promise(r => setTimeout(r, 2000));
       }
       let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th></tr>';
       let anyFound = false;
