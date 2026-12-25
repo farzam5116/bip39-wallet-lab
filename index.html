@@ -379,18 +379,49 @@
   }
 
   // ============================================================
-  //  ۵. بررسی موازی و سریع موجودی
+  //  ۵. منابع موجودی (به‌روزرسانی‌شده و سازگار با ساختار جدید)
   // ============================================================
-  function parseEsplora(data) {
-    const funded = (data.chain_stats && data.chain_stats.funded_txo_sum) || 0;
-    const spent = (data.chain_stats && data.chain_stats.spent_txo_sum) || 0;
-    return (funded - spent) / 1e8;
-  }
-
+  // هر منبع دارای تابع parse مستقل است تا تفاوت ساختار پاسخ‌ها مدیریت شود.
+  // ترتیب اهمیت ندارد چون همه به صورت موازی فراخوانی می‌شوند (Promise.any).
   const BALANCE_SOURCES = [
-    { name: 'Blockstream', build: (a) => 'https://blockstream.info/api/address/' + a },
-    { name: 'Mempool', build: (a) => 'https://mempool.space/api/address/' + a },
-    { name: 'Emzy', build: (a) => 'https://mempool.emzy.de/api/address/' + a }
+    {
+      name: 'Blockstream',
+      build: (a) => 'https://blockstream.info/api/address/' + a,
+      parse: (data) => {
+        const c = data.chain_stats || {};
+        const funded = c.funded_txo_sum || 0;
+        const spent = c.spent_txo_sum || 0;
+        return (funded - spent) / 1e8;
+      }
+    },
+    {
+      name: 'Mempool',
+      build: (a) => 'https://mempool.space/api/address/' + a,
+      parse: (data) => {
+        const c = data.chain_stats || {};
+        const m = data.mempool_stats || {};
+        const confirmed = (c.funded_txo_sum || 0) - (c.spent_txo_sum || 0);
+        const unconfirmed = (m.funded_txo_sum || 0) - (m.spent_txo_sum || 0);
+        return (confirmed + unconfirmed) / 1e8;
+      }
+    },
+    {
+      name: 'Emzy',
+      build: (a) => 'https://mempool.emzy.de/api/address/' + a,
+      parse: (data) => {
+        const c = data.chain_stats || {};
+        const funded = c.funded_txo_sum || 0;
+        const spent = c.spent_txo_sum || 0;
+        return (funded - spent) / 1e8;
+      }
+    }
+    // منبع اختیاری: BlockCypher (نیاز به توکن رایگان دارد)
+    // برای فعال‌سازی، کامنت را بردارید و YOUR_TOKEN را جایگزین کنید:
+    // {
+    //   name: 'BlockCypher',
+    //   build: (a) => 'https://api.blockcypher.com/v1/btc/main/addrs/' + a + '/balance?token=YOUR_TOKEN',
+    //   parse: (data) => (data.final_balance || 0) / 1e8
+    // }
   ];
 
   async function fetchJson(url, timeoutMs) {
@@ -409,8 +440,8 @@
     const promises = BALANCE_SOURCES.map(async (src) => {
       try {
         const data = await fetchJson(src.build(address), 4500);
-        const bal = parseEsplora(data);
-        if (isNaN(bal)) throw new Error('invalid');
+        const bal = src.parse(data);
+        if (isNaN(bal) || bal < 0) throw new Error('invalid response');
         return { balance: bal, source: src.name };
       } catch (e) {
         throw new Error(src.name + ': ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || e)));
@@ -444,7 +475,7 @@
       addLine('• ' + src.name + ' ...');
       try {
         const data = await fetchJson(src.build(testAddr), 4500);
-        const bal = parseEsplora(data);
+        const bal = src.parse(data);
         addLine('   OK → ' + bal.toFixed(4) + ' BTC');
       } catch (e) {
         addLine('   FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
