@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جستجوی خودکار بیت‌کوین</title>
+<title>جستجوی خودکار بیت‌کوین — نسخه نهایی</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -73,11 +73,26 @@
     color: #ccc;
     margin-top: 6px;
   }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #2a2f3a;
+    color: #9ad;
+    margin-right: 4px;
+  }
+  .note {
+    font-size: 11px;
+    color: #888;
+    margin-top: 8px;
+    line-height: 1.6;
+  }
 </style>
 </head>
 <body>
 
-<h2>🔍 جستجوی خودکار بیت‌کوین</h2>
+<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v3 — Taproot + SegWit</span></h2>
 
 <div class="card">
   <div class="counter">
@@ -94,6 +109,13 @@
 
 <div class="card">
   <div class="row">
+    <label>نوع آدرس</label>
+    <select id="addrType">
+      <option value="bip86">Taproot — BIP86 (bc1p...)</option>
+      <option value="bip84">SegWit — BIP84 (bc1q...)</option>
+    </select>
+  </div>
+  <div class="row">
     <label>تعداد کلمات عبارت</label>
     <select id="wordCount">
       <option value="128">12 کلمه</option>
@@ -108,12 +130,20 @@
     <input id="phraseInput" readonly placeholder="—">
   </div>
   <div class="row">
-    <label>آدرس بیت‌کوین (SegWit)</label>
+    <label>آدرس بیت‌کوین</label>
     <input id="addressInput" readonly placeholder="—">
   </div>
   <div class="row">
-    <label>موجودی</label>
+    <label>موجودی کل</label>
     <input id="balanceInput" readonly placeholder="—">
+  </div>
+  <div class="row">
+    <label>موجودی تأییدشده (Confirmed)</label>
+    <input id="confirmedInput" readonly placeholder="—">
+  </div>
+  <div class="row">
+    <label>موجودی تأییدنشده (Unconfirmed / Mempool)</label>
+    <input id="unconfirmedInput" readonly placeholder="—">
   </div>
 </div>
 
@@ -123,6 +153,12 @@
   <div class="status" id="deriveStatus">—</div>
   <div class="status" id="balanceStatus">—</div>
   <div id="netLog">نتیجه تست شبکه اینجا نمایش داده می‌شود...</div>
+</div>
+
+<div class="card">
+  <div class="note">
+    ⚠️ این ابزار صرفاً برای آموزش و تست آدرس‌های تحت مالکیت خودتان است. استفاده از آن برای جستجوی عبارات بازیابی دیگران غیرقانونی است. توصیه می‌شود فقط روی بک‌اند خودمیزبان اجرا شود.
+  </div>
 </div>
 
 <script>
@@ -155,7 +191,7 @@
   }
 
   // ============================================================
-  //  ۳. توابع رمزنگاری
+  //  ۳. توابع رمزنگاری (secp256k1 + هش‌ها)
   // ============================================================
   const P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
   const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
@@ -229,6 +265,17 @@
     }, k, dkLenBits));
   }
 
+  // taghash برای BIP340/BIP341 (TapTweak)
+  async function tagHash(tag, msg) {
+    const tagBytes = new TextEncoder().encode(tag);
+    const th = await sha256(tagBytes);
+    const data = new Uint8Array(64 + msg.length);
+    data.set(th, 0);
+    data.set(th, 32);
+    data.set(msg, 64);
+    return await sha256(data);
+  }
+
   function ripemd160(utf8) {
     const zl = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,7,4,13,1,10,6,15,3,12,0,9,5,2,14,11,8,3,10,14,4,9,15,8,1,2,7,0,6,13,11,5,12,1,9,11,10,0,8,12,4,13,3,7,15,14,5,6,2,4,0,5,9,7,12,2,10,14,1,3,8,11,6,15,13];
     const zr = [5,14,7,0,9,2,11,4,13,6,15,8,1,10,3,12,6,11,3,7,0,13,5,10,14,15,8,12,4,9,1,2,15,5,1,3,7,14,6,9,11,8,12,2,10,0,4,13,8,6,4,1,3,11,15,0,5,12,2,13,9,7,10,14,12,15,10,4,1,5,8,7,6,2,13,14,0,3,9,11];
@@ -294,7 +341,10 @@
     return ret;
   }
 
-  function bech32EncodeWords(hrp, data5) {
+  // کدگذاری Bech32 / Bech32m
+  // constant = 1 برای Bech32 (SegWit v0), 0x2bc830a3 برای Bech32m (Taproot v1)
+  function bech32EncodeWords(hrp, data5, constant) {
+    if (constant === undefined) constant = 1;
     const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
     function polymod(v) {
       let chk = 1;
@@ -314,14 +364,14 @@
     }
     const CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
     let values = hrpExpand(hrp).concat(data5, [0, 0, 0, 0, 0, 0]);
-    let modv = polymod(values) ^ 1;
+    let modv = polymod(values) ^ constant;
     let chk = [];
     for (let i = 0; i < 6; i++) chk.push((modv >> (5 * (5 - i))) & 31);
     return hrp + "1" + data5.concat(chk).map(x => CHARSET[x]).join("");
   }
 
   // ============================================================
-  //  ۴. تولید عبارت و آدرس
+  //  ۴. تولید عبارت و آدرس (BIP84 و BIP86)
   // ============================================================
   async function generateMnemonic(strengthBits) {
     const entBytesLen = strengthBits / 8;
@@ -341,7 +391,7 @@
     return words.join(' ');
   }
 
-  async function deriveBitcoinAddress(phrase) {
+  async function deriveBitcoinAddress(phrase, addrType) {
     const enc = new TextEncoder();
     const seed = await pbkdf2Sha512(enc.encode(phrase), enc.encode("mnemonic"), 2048, 512);
     const I0 = await hmacSha512(enc.encode("Bitcoin seed"), seed);
@@ -363,65 +413,93 @@
       return { priv: mod(k + IL, N), chain: I.slice(32, 64) };
     }
 
-    const path = [0x80000000 + 84, 0x80000000 + 0, 0x80000000 + 0, 0, 0];
+    const purpose = (addrType === 'bip86') ? 86 : 84;
+    const path = [0x80000000 + purpose, 0x80000000 + 0, 0x80000000 + 0, 0, 0];
     for (let i = 0; i < path.length; i++) {
       const res = await child(priv, chain, path[i]);
       priv = res.priv;
       chain = res.chain;
     }
-    const pub = getCompressedPub(priv);
-    const sha = await sha256(pub);
-    const h160 = ripemd160(sha);
 
-    const prog5 = convertBits(Array.from(h160), 8, 5, false);
-    const data5 = [0].concat(prog5);
-    return bech32EncodeWords("bc", data5);
+    if (addrType === 'bip86') {
+      // Taproot (P2TR): کلید داخلی x-only + TapTweak + خروجی x-only + Bech32m
+      const Ppt = ptMul(priv, [Gx, Gy]);
+      let d = priv;
+      if ((Ppt[1] & 1n) === 1n) d = N - d; // نرمال‌سازی به y زوج
+      const internalX = bigIntToBytes(Ppt[0], 32);
+      const tweakHash = await tagHash("TapTweak", internalX);
+      const t = bytesToBigInt(tweakHash) % N;
+      const outD = mod(d + t, N);
+      const Q = ptMul(outD, [Gx, Gy]);
+      const outputKey = bigIntToBytes(Q[0], 32);
+      // مهم: پدینگ = true برای تبدیل 32 بایت به 52 گروه 5 بیتی
+      const prog5 = convertBits(Array.from(outputKey), 8, 5, true);
+      const data5 = [1].concat(prog5); // نسخه شاهد = 1
+      return bech32EncodeWords("bc", data5, 0x2bc830a3); // Bech32m
+    } else {
+      // Native SegWit (P2WPKH): hash160(compressed pub) + نسخه شاهد 0 + Bech32
+      const pub = getCompressedPub(priv);
+      const sha = await sha256(pub);
+      const h160 = ripemd160(sha);
+      const prog5 = convertBits(Array.from(h160), 8, 5, true);
+      const data5 = [0].concat(prog5);
+      return bech32EncodeWords("bc", data5, 1); // Bech32
+    }
   }
 
   // ============================================================
-  //  ۵. منابع موجودی (به‌روزرسانی‌شده و سازگار با ساختار جدید)
+  //  ۵. منابع موجودی
   // ============================================================
-  // هر منبع دارای تابع parse مستقل است تا تفاوت ساختار پاسخ‌ها مدیریت شود.
-  // ترتیب اهمیت ندارد چون همه به صورت موازی فراخوانی می‌شوند (Promise.any).
   const BALANCE_SOURCES = [
+    // --- سرور خودمیزبان (اختیاری) ---
+    // برای فعال‌سازی: electrs را روی پورت 3000 با CORS فعال اجرا کنید.
+    // اگر در دسترس نباشد، خودکار به منابع عمومی سوییچ می‌شود.
+    {
+      name: 'Self-Hosted Esplora',
+      build: (a) => 'http://127.0.0.1:3000/address/' + a,
+      timeout: 1500,
+      parseDetailed: (data) => {
+        const c = data.chain_stats || {};
+        const m = data.mempool_stats || {};
+        const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
+        const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
+      }
+    },
+    // --- منابع عمومی ---
     {
       name: 'Blockstream',
       build: (a) => 'https://blockstream.info/api/address/' + a,
-      parse: (data) => {
+      parseDetailed: (data) => {
         const c = data.chain_stats || {};
-        const funded = c.funded_txo_sum || 0;
-        const spent = c.spent_txo_sum || 0;
-        return (funded - spent) / 1e8;
+        const m = data.mempool_stats || {};
+        const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
+        const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
       }
     },
     {
       name: 'Mempool',
       build: (a) => 'https://mempool.space/api/address/' + a,
-      parse: (data) => {
+      parseDetailed: (data) => {
         const c = data.chain_stats || {};
         const m = data.mempool_stats || {};
-        const confirmed = (c.funded_txo_sum || 0) - (c.spent_txo_sum || 0);
-        const unconfirmed = (m.funded_txo_sum || 0) - (m.spent_txo_sum || 0);
-        return (confirmed + unconfirmed) / 1e8;
+        const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
+        const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
       }
     },
     {
       name: 'Emzy',
       build: (a) => 'https://mempool.emzy.de/api/address/' + a,
-      parse: (data) => {
+      parseDetailed: (data) => {
         const c = data.chain_stats || {};
-        const funded = c.funded_txo_sum || 0;
-        const spent = c.spent_txo_sum || 0;
-        return (funded - spent) / 1e8;
+        const m = data.mempool_stats || {};
+        const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
+        const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
       }
     }
-    // منبع اختیاری: BlockCypher (نیاز به توکن رایگان دارد)
-    // برای فعال‌سازی، کامنت را بردارید و YOUR_TOKEN را جایگزین کنید:
-    // {
-    //   name: 'BlockCypher',
-    //   build: (a) => 'https://api.blockcypher.com/v1/btc/main/addrs/' + a + '/balance?token=YOUR_TOKEN',
-    //   parse: (data) => (data.final_balance || 0) / 1e8
-    // }
   ];
 
   async function fetchJson(url, timeoutMs) {
@@ -439,10 +517,10 @@
   async function checkBalanceParallel(address) {
     const promises = BALANCE_SOURCES.map(async (src) => {
       try {
-        const data = await fetchJson(src.build(address), 4500);
-        const bal = src.parse(data);
-        if (isNaN(bal) || bal < 0) throw new Error('invalid response');
-        return { balance: bal, source: src.name };
+        const data = await fetchJson(src.build(address), src.timeout || 4500);
+        const bal = src.parseDetailed(data);
+        if (isNaN(bal.total) || bal.total < 0) throw new Error('invalid response');
+        return { ...bal, source: src.name };
       } catch (e) {
         throw new Error(src.name + ': ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || e)));
       }
@@ -468,17 +546,25 @@
 
     status('autoStatus', 'تست اتصال...');
     status('balanceStatus', 'در حال تست شبکه...', 'warn');
-    const testAddr = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+    const testAddrSegWit = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+    const testAddrTaproot = 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr';
 
     for (let i = 0; i < BALANCE_SOURCES.length; i++) {
       const src = BALANCE_SOURCES[i];
       addLine('• ' + src.name + ' ...');
       try {
-        const data = await fetchJson(src.build(testAddr), 4500);
-        const bal = src.parse(data);
-        addLine('   OK → ' + bal.toFixed(4) + ' BTC');
+        const data = await fetchJson(src.build(testAddrSegWit), src.timeout || 4500);
+        const bal = src.parseDetailed(data);
+        addLine('   SegWit OK → confirmed=' + bal.confirmed.toFixed(4) + ' unconfirmed=' + bal.unconfirmed.toFixed(4));
       } catch (e) {
-        addLine('   FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
+        addLine('   SegWit FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
+      }
+      try {
+        const data2 = await fetchJson(src.build(testAddrTaproot), src.timeout || 4500);
+        const bal2 = src.parseDetailed(data2);
+        addLine('   Taproot OK → confirmed=' + bal2.confirmed.toFixed(4) + ' unconfirmed=' + bal2.unconfirmed.toFixed(4));
+      } catch (e) {
+        addLine('   Taproot FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
       }
     }
     status('balanceStatus', 'تست شبکه پایان یافت.', 'ok');
@@ -486,7 +572,7 @@
   }
 
   // ============================================================
-  //  ۷. حلقه پیوسته با همگام‌سازی کامل UI
+  //  ۷. حلقه پیوسته
   // ============================================================
   let running = false;
   let stopped = false;
@@ -500,31 +586,29 @@
     $('cycleCount').textContent = count;
 
     try {
-      // مرحله ۱: تولید عبارت
       status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
       const strength = Number($('wordCount').value);
       const phrase = await generateMnemonic(strength);
 
-      // مرحله ۲: ساخت آدرس
-      status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس...');
-      const addr = await deriveBitcoinAddress(phrase);
+      const addrType = $('addrType').value;
+      status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس (' + (addrType === 'bip86' ? 'Taproot' : 'SegWit') + ')...');
+      const addr = await deriveBitcoinAddress(phrase, addrType);
 
-      // بررسی اینکه چرخه عوض نشده باشد
       if (!running || stopped || myCycle !== count) return;
 
-      // به‌روزرسانی هم‌زمان عبارت، آدرس و پاک کردن موجودی قبلی
       setVal('phraseInput', phrase);
       setVal('addressInput', addr);
       setVal('balanceInput', 'در حال بررسی...');
+      setVal('confirmedInput', '—');
+      setVal('unconfirmedInput', '—');
       $('activeServer').textContent = 'در حال اتصال...';
 
       status('genStatus', 'عبارت تولید شد.', 'ok');
       status('validateStatus', 'عبارت و آدرس معتبر است (' + addr.length + ' کاراکتر).', 'ok');
-      status('deriveStatus', 'آدرس ساخته شد.', 'ok');
+      status('deriveStatus', 'آدرس ساخته شد (' + (addrType === 'bip86' ? 'BIP86 Taproot' : 'BIP84 SegWit') + ').', 'ok');
       status('balanceStatus', 'در حال دریافت موجودی برای آدرس فعلی...', 'warn');
       status('autoStatus', 'چرخه ' + count + ' — بررسی موجودی...');
 
-      // مرحله ۳: دریافت موازی موجودی
       let res = null;
       try {
         res = await checkBalanceParallel(addr);
@@ -536,18 +620,19 @@
         }
       }
 
-      // جلوگیری از نوشتن نتیجه قدیمی روی چرخه جدید
       if (!running || stopped || myCycle !== count) return;
 
       if (res) {
         $('activeServer').textContent = res.source;
-        setVal('balanceInput', res.balance.toFixed(8) + ' BTC (' + res.source + ')');
+        setVal('balanceInput', res.total.toFixed(8) + ' BTC (' + res.source + ')');
+        setVal('confirmedInput', res.confirmed.toFixed(8) + ' BTC');
+        setVal('unconfirmedInput', res.unconfirmed.toFixed(8) + ' BTC');
         status('balanceStatus', 'موجودی به‌روزرسانی شد از ' + res.source, 'ok');
 
-        if (res.balance > 0) {
+        if (res.total > 0) {
           found++;
           $('foundCount').textContent = found;
-          status('autoStatus', '🎉 موجودی پیدا شد: ' + res.balance.toFixed(8) + ' BTC — توقف', 'ok');
+          status('autoStatus', '🎉 موجودی پیدا شد: ' + res.total.toFixed(8) + ' BTC — توقف', 'ok');
           stopped = true;
           running = false;
           return;
@@ -567,7 +652,6 @@
     }
   }
 
-  // رفرش دستی موجودی آدرس فعلی
   async function refreshCurrentBalance() {
     const addr = $('addressInput').value;
     if (!addr) {
@@ -575,11 +659,15 @@
       return;
     }
     setVal('balanceInput', 'در حال بررسی...');
+    setVal('confirmedInput', '—');
+    setVal('unconfirmedInput', '—');
     status('balanceStatus', 'رفرش دستی موجودی...', 'warn');
     try {
       const res = await checkBalanceParallel(addr);
       $('activeServer').textContent = res.source;
-      setVal('balanceInput', res.balance.toFixed(8) + ' BTC (' + res.source + ')');
+      setVal('balanceInput', res.total.toFixed(8) + ' BTC (' + res.source + ')');
+      setVal('confirmedInput', res.confirmed.toFixed(8) + ' BTC');
+      setVal('unconfirmedInput', res.unconfirmed.toFixed(8) + ' BTC');
       status('balanceStatus', 'موجودی رفرش شد از ' + res.source, 'ok');
     } catch (e) {
       setVal('balanceInput', '—');
