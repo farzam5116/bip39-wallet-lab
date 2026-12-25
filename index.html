@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جستجوی خودکار بیت‌کوین — نسخه v8</title>
+<title>جستجوی خودکار بیت‌کوین — نسخه v9</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Tahoma, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 16px; font-size: 15px; }
@@ -41,11 +41,12 @@
   .tag.bip49 { background: #1a2a3a; color: #77b8ff; }
   .tag.bip84 { background: #1a3a2a; color: #77ffb8; }
   .tag.bip86 { background: #3a1a3a; color: #ff77ff; }
+  .diag a { color: #7ab8ff; font-size: 12px; display: inline-block; margin: 4px 0; direction: ltr; }
 </style>
 </head>
 <body>
 
-<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v8 — اتصال مستقیم</span></h2>
+<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v9 — تشخیص شبکه + پروکسی سفارشی</span></h2>
 
 <div class="card">
   <div class="counter">
@@ -62,9 +63,28 @@
 
 <div class="card">
   <div class="row">
+    <label>پروکسی / ورکر سفارشی (اختیاری — مثال: https://my-worker.workers.dev/?url= )</label>
+    <input id="customProxy" placeholder="خالی بگذارید تا مستقیم وصل شود">
+  </div>
+  <div class="note">
+    اگر روی موبایل ایران APIها مسدود/تایم‌اوت شدند، یک Cloudflare Worker یا Vercel Proxy بسازید که آدرس هدف را بگیرد و JSON برگرداند، سپس آدرس آن را اینجا وارد کنید. اگر پروکسی شما پارامتر <code>url=</code> می‌گیرد، همین شکل را بنویسید.
+  </div>
+</div>
+
+<div class="card diag">
+  <div class="counter">🩺 تست مستقیم لینک‌ها در مرورگر (برای تشخیص فیلترینگ)</div>
+  <div>روی لینک‌ها بزنید؛ اگر JSON باز نشد یعنی شبکه/اپراتور آن دامنه را بسته یا کند است:</div>
+  <a href="https://mempool.space/api/address/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4" target="_blank">تست Mempool</a><br>
+  <a href="https://blockstream.info/api/address/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4" target="_blank">تست Blockstream</a><br>
+  <a href="https://btc1.trezor.io/api/v2/address/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4" target="_blank">تست Trezor Blockbook</a><br>
+  <a href="https://blockchain.info/q/addressbalance/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4?cors=true" target="_blank">تست Blockchain.info</a>
+</div>
+
+<div class="card">
+  <div class="row">
     <label>حالت اسکن</label>
     <select id="scanMode">
-      <option value="single">تک‌نوع (پیشنهادی برای موبایل)</option>
+      <option value="single">تک‌نوع (پیشنهادی)</option>
       <option value="all">همه انواع (BIP44 + BIP49 + BIP84 + BIP86)</option>
     </select>
   </div>
@@ -89,7 +109,7 @@
   </div>
   <div class="row">
     <label>تأخیر بین چرخه‌ها (میلی‌ثانیه)</label>
-    <input id="delayMs" type="number" value="5000" min="1000" max="20000">
+    <input id="delayMs" type="number" value="5000" min="1000" max="30000">
   </div>
   <div class="row">
     <label>حداکثر تعداد چرخه (0 = بی‌نهایت)</label>
@@ -403,8 +423,18 @@
   }
 
   // ============================================================
-  //  منابع API مستقیم (بدون پروکسی‌های مسدود)
+  //  منابع API + پشتیبانی پروکسی سفارشی + کول‌داون
   // ============================================================
+  const cooldowns = {};
+  function wrapWithProxy(targetUrl) {
+    const custom = ($('customProxy') && $('customProxy').value || '').trim();
+    if (!custom) return targetUrl;
+    // اگر ورودی شامل {url} باشد یا فقط پایه باشد
+    if (custom.includes('{url}')) return custom.replace('{url}', encodeURIComponent(targetUrl));
+    if (custom.endsWith('=') || custom.endsWith('?')) return custom + encodeURIComponent(targetUrl);
+    return custom + encodeURIComponent(targetUrl);
+  }
+
   function parseEsplora(data) {
     const c = data.chain_stats || {};
     const m = data.mempool_stats || {};
@@ -415,76 +445,105 @@
 
   const BALANCE_SOURCES = [
     {
-      name: 'Mempool Direct',
+      name: 'Mempool',
       build: (a) => 'https://mempool.space/api/address/' + a,
-      timeout: 12000,
+      timeout: 20000,
       responseType: 'json',
       parseDetailed: parseEsplora
     },
     {
-      name: 'Trezor Blockbook 1',
+      name: 'Blockstream',
+      build: (a) => 'https://blockstream.info/api/address/' + a,
+      timeout: 20000,
+      responseType: 'json',
+      parseDetailed: parseEsplora
+    },
+    {
+      name: 'Trezor Blockbook',
       build: (a) => 'https://btc1.trezor.io/api/v2/address/' + a,
-      timeout: 12000,
+      timeout: 20000,
       responseType: 'json',
       parseDetailed: (data) => {
-        const confirmed = (parseFloat(data.balance || 0)) / 1e8;
-        const unconfirmed = (parseFloat(data.unconfirmedBalance || 0)) / 1e8;
+        const confirmed = parseFloat(data.balance || 0) / 1e8;
+        const unconfirmed = parseFloat(data.unconfirmedBalance || 0) / 1e8;
         return { confirmed, unconfirmed, total: confirmed + unconfirmed };
       }
     },
     {
-      name: 'Trezor Blockbook 2',
-      build: (a) => 'https://btc2.trezor.io/api/v2/address/' + a,
-      timeout: 12000,
-      responseType: 'json',
-      parseDetailed: (data) => {
-        const confirmed = (parseFloat(data.balance || 0)) / 1e8;
-        const unconfirmed = (parseFloat(data.unconfirmedBalance || 0)) / 1e8;
-        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
-      }
-    },
-    {
-      name: 'Blockchain.info /q',
+      name: 'Blockchain.info',
       build: (a) => 'https://blockchain.info/q/addressbalance/' + a + '?cors=true',
-      timeout: 12000,
+      timeout: 20000,
       responseType: 'text',
       parseDetailed: (text) => {
-        const sat = Number(text.trim());
-        if (isNaN(sat)) throw new Error('پاسخ متنی نامعتبر');
+        const sat = Number(String(text).trim());
+        if (isNaN(sat)) throw new Error('پاسخ نامعتبر');
         const confirmed = sat / 1e8;
         return { confirmed, unconfirmed: 0, total: confirmed };
+      }
+    },
+    {
+      name: 'Blockchair',
+      build: (a) => 'https://api.blockchair.com/bitcoin/dashboards/address/' + a,
+      timeout: 20000,
+      responseType: 'json',
+      parseDetailed: (data) => {
+        const map = data && data.data ? data.data : {};
+        const keys = Object.keys(map);
+        if (!keys.length) throw new Error('پاسخ نامعتبر');
+        const entry = map[keys[0]];
+        const d = entry && entry.address ? entry.address : {};
+        const confirmed = (d.balance || 0) / 1e8;
+        const unconfirmed = (d.unconfirmed_balance || 0) / 1e8;
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
       }
     }
   ];
 
   async function fetchData(url, timeoutMs, responseType) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs || 12000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 20000);
     try {
       const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+      if (res.status === 429 || res.status === 430) {
+        const e = new Error('HTTP ' + res.status);
+        e.isRateLimit = true;
+        throw e;
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       if (responseType === 'text') return await res.text();
       return await res.json();
-    } finally { clearTimeout(timer); }
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function checkBalanceSequential(address) {
     const errs = [];
     for (const src of BALANCE_SOURCES) {
+      const now = Date.now();
+      if (cooldowns[src.name] && now < cooldowns[src.name]) {
+        errs.push(src.name + ': کول‌داون');
+        continue;
+      }
+      const targetUrl = src.build(address);
+      const finalUrl = wrapWithProxy(targetUrl);
       try {
-        const data = await fetchData(src.build(address), src.timeout || 12000, src.responseType);
+        const data = await fetchData(finalUrl, src.timeout || 20000, src.responseType);
         const bal = src.parseDetailed(data);
         if (isNaN(bal.total) || bal.total < 0) throw new Error('پاسخ نامعتبر');
-        return { ...bal, source: src.name };
+        return { ...bal, source: src.name + (($('customProxy') && $('customProxy').value.trim()) ? ' (proxy)' : '') };
       } catch (e) {
-        errs.push(src.name + ': ' + (e.name === 'AbortError' ? 'تایم‌اوت' : (e.message || 'خطا')));
+        if (e.isRateLimit) cooldowns[src.name] = now + 120000; // ۲ دقیقه
+        else cooldowns[src.name] = now + 60000; // ۱ دقیقه برای تایم‌اوت/فچ
+        const msg = e.name === 'AbortError' ? 'تایم‌اوت' : (e.message || 'خطا');
+        errs.push(src.name + ': ' + msg);
       }
     }
     throw new Error(errs.join(' | '));
   }
 
-  // ذخیره‌سازی IndexedDB
-  const DB_NAME = 'btc-finder-v8';
+  // IndexedDB
+  const DB_NAME = 'btc-finder-v9';
   const STORE_NAME = 'found';
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -584,8 +643,10 @@
     const testAddr = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
     for (const src of BALANCE_SOURCES) {
       addLine('• ' + src.name + ' ...');
+      const targetUrl = src.build(testAddr);
+      const finalUrl = wrapWithProxy(targetUrl);
       try {
-        const data = await fetchData(src.build(testAddr), src.timeout || 12000, src.responseType);
+        const data = await fetchData(finalUrl, src.timeout || 20000, src.responseType);
         const bal = src.parseDetailed(data);
         addLine('   موفق → ' + bal.total.toFixed(4) + ' BTC');
       } catch (e) {
@@ -644,7 +705,7 @@
           results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
           status('balanceStatus', 'خطای API برای ' + type + ': ' + apiErr.message, 'warn');
         }
-        if (types.length > 1) await sleep(3500);
+        if (types.length > 1) await sleep(3000);
       }
 
       if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
@@ -678,7 +739,7 @@
       } catch (e) {
         results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
       }
-      if (types.length > 1) await sleep(3500);
+      if (types.length > 1) await sleep(3000);
     }
     if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
     else showAllResults(results);
@@ -694,7 +755,7 @@
     if (!phrase) { out.innerHTML = '<div class="status warn">عبارت را وارد کنید.</div>'; manualBusy = false; return; }
     const words = phrase.split(/\s+/);
     if (words.length < 12) { out.innerHTML = '<div class="status warn">حداقل ۱۲ کلمه لازم است.</div>'; manualBusy = false; return; }
-    out.innerHTML = '<div class="status warn">در حال محاسبه... (به دلیل محدودیت شبکه، بین هر آدرس ۳.۵ ثانیه صبر می‌شود)</div>';
+    out.innerHTML = '<div class="status warn">در حال محاسبه... صبر کنید</div>';
     try {
       const types = ['bip44', 'bip49', 'bip84', 'bip86'];
       const results = [];
@@ -703,7 +764,7 @@
         let res = { total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' };
         try { res = await checkBalanceSequential(addr); } catch (e) {}
         results.push({ type, address: addr, ...res });
-        await sleep(3500);
+        await sleep(3000);
       }
       let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th><th>منبع</th></tr>';
       let anyFound = false;
@@ -719,7 +780,7 @@
         </tr>`;
       }
       html += '</table>';
-      out.innerHTML = html + (anyFound ? '<div class="status ok">🎉 موجودی پیدا شد!</div>' : '<div class="status">موجودی صفر است.</div>');
+      out.innerHTML = html + (anyFound ? '<div class="status ok">🎉 موجودی پیدا شد!</div>' : '<div class="status">موجودی صفر است یا API خطا داد.</div>');
     } catch (e) {
       out.innerHTML = '<div class="status bad">خطا: ' + e.message + '</div>';
     }
