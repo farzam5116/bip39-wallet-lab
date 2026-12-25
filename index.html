@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جستجوی خودکار بیت‌کوین — نسخه v10</title>
+<title>جستجوی خودکار آدرس‌های دارای تراکنش بیت‌کوین — نسخه v11</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Tahoma, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 16px; font-size: 15px; }
@@ -20,7 +20,6 @@
   #autoStop { background: #c0392b; color: #fff; }
   #refreshBal { background: #2e7d32; color: #fff; font-size: 13px; padding: 10px 12px; }
   #testNet { background: #555; color: #fff; font-size: 13px; padding: 10px 12px; }
-  #manualCheck { background: #2e7d32; color: #fff; font-size: 13px; padding: 10px 14px; }
   #clearFound { background: #555; color: #fff; font-size: 12px; padding: 6px 10px; }
   button:active { transform: scale(0.97); }
   .status { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: #1a1d24; border-right: 4px solid #444; font-size: 13px; min-height: 34px; word-break: break-word; }
@@ -41,51 +40,16 @@
   .tag.bip49 { background: #1a2a3a; color: #77b8ff; }
   .tag.bip84 { background: #1a3a2a; color: #77ffb8; }
   .tag.bip86 { background: #3a1a3a; color: #ff77ff; }
-  .diag a { color: #7ab8ff; font-size: 12px; display: inline-block; margin: 4px 0; direction: ltr; }
-
-  /* --- جدید: لیست کلمات و اعتبارسنجی --- */
-  .wordlist-box {
-    max-height: 300px; overflow-y: auto;
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-    gap: 4px; margin-top: 8px; padding: 8px;
-    background: #14171d; border-radius: 8px; border: 1px solid #222834;
-  }
-  .word-item {
-    padding: 4px 6px; background: #1a1d24; border-radius: 6px;
-    font-size: 12px; display: flex; justify-content: space-between;
-    align-items: center; direction: ltr; font-family: monospace;
-    cursor: pointer; transition: background 0.15s;
-  }
-  .word-item:hover { background: #2a2f3a; }
-  .word-item .idx { color: #556; font-size: 10px; margin-left: 4px; }
-  .word-item.highlight { background: #2d6cdf; color: #fff; }
-  .phrase-words { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-  .phrase-word {
-    padding: 3px 8px; border-radius: 6px; font-size: 12px;
-    background: #1a1d24; border: 1px solid #2a2f3a; font-family: monospace;
-    direction: ltr;
-  }
-  .phrase-word.valid { border-color: #2e7d32; color: #b7e4b7; background: #16261a; }
-  .phrase-word.invalid { border-color: #c0392b; color: #ffb3ad; background: #2a1616; }
-  .word-suggestion {
-    display: inline-block; padding: 2px 7px; margin: 2px;
-    background: #2a2f3a; border-radius: 4px; cursor: pointer;
-    font-size: 11px; font-family: monospace; direction: ltr;
-    border: 1px solid #3a4150; transition: background 0.15s;
-  }
-  .word-suggestion:hover { background: #3a4150; border-color: #7ab8ff; }
-  #manualValidation { margin-top: 8px; }
-  #manualPhrase { font-family: monospace; }
 </style>
 </head>
 <body>
 
-<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v10 — اعتبارسنجی BIP39 + لیست کلمات</span></h2>
+<h2>🔍 جستجوی خودکار آدرس‌های دارای تراکنش بیت‌کوین <span class="badge">v11 — آدرس‌های فعال</span></h2>
 
 <div class="card">
   <div class="counter">
     تعداد تلاش: <span id="cycleCount">0</span> |
-    پیدا شده: <span id="foundCount">0</span> |
+    دارای تراکنش: <span id="foundCount">0</span> |
     سرور فعال: <span id="activeServer">—</span>
   </div>
   <button id="autoRun">▶ شروع</button>
@@ -93,25 +57,6 @@
   <button id="refreshBal">🔄 رفرش</button>
   <button id="testNet">🌐 تست اتصال</button>
   <div class="status" id="autoStatus">آماده</div>
-</div>
-
-<div class="card">
-  <div class="row">
-    <label>پروکسی / ورکر سفارشی (اختیاری — مثال: https://my-worker.workers.dev/?url= )</label>
-    <input id="customProxy" placeholder="خالی بگذارید تا مستقیم وصل شود">
-  </div>
-  <div class="note">
-    اگر روی موبایل ایران APIها مسدود/تایم‌اوت شدند، یک Cloudflare Worker یا Vercel Proxy بسازید که آدرس هدف را بگیرد و JSON برگرداند، سپس آدرس آن را اینجا وارد کنید. اگر پروکسی شما پارامتر <code>url=</code> می‌گیرد، همین شکل را بنویسید.
-  </div>
-</div>
-
-<div class="card diag">
-  <div class="counter">🩺 تست مستقیم لینک‌ها در مرورگر (برای تشخیص فیلترینگ)</div>
-  <div>روی لینک‌ها بزنید؛ اگر JSON باز نشد یعنی شبکه/اپراتور آن دامنه را بسته یا کند است:</div>
-  <a href="https://mempool.space/api/address/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4" target="_blank">تست Mempool</a><br>
-  <a href="https://blockstream.info/api/address/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4" target="_blank">تست Blockstream</a><br>
-  <a href="https://btc1.trezor.io/api/v2/address/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4" target="_blank">تست Trezor Blockbook</a><br>
-  <a href="https://blockchain.info/q/addressbalance/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4?cors=true" target="_blank">تست Blockchain.info</a>
 </div>
 
 <div class="card">
@@ -162,33 +107,9 @@
 </div>
 
 <div class="card">
-  <div class="counter">📋 نتایج پیدا شده (ذخیره در حافظه مرورگر)</div>
+  <div class="counter">📋 آدرس‌های دارای تراکنش (ذخیره در حافظه مرورگر)</div>
   <button id="clearFound">🗑 پاک کردن همه</button>
   <div id="foundTable">هنوز نتیجه‌ای پیدا نشده.</div>
-</div>
-
-<!-- کارت بررسی دستی — با اعتبارسنجی -->
-<div class="card">
-  <div class="row">
-    <label>🔍 بررسی دستی — عبارت بازیابی را وارد کنید (فقط حروف کوچک انگلیسی)</label>
-    <input id="manualPhrase" placeholder="abandon abandon ... about" autocomplete="off" autocapitalize="none" spellcheck="false">
-  </div>
-  <div id="manualValidation"></div>
-  <button id="manualCheck">بررسی همه انواع آدرس</button>
-  <div id="manualResult"></div>
-</div>
-
-<!-- لیست کلمات BIP39 -->
-<div class="card">
-  <div class="counter">📖 لیست کلمات استاندارد BIP39 — <span id="wordListCount">—</span></div>
-  <div class="row">
-    <label>جستجو در لیست کلمات (روی هر کلمه کلیک کنید تا به عبارت دستی اضافه شود)</label>
-    <input id="wordSearch" placeholder="تایپ کنید..." autocomplete="off" autocapitalize="none" spellcheck="false">
-  </div>
-  <div class="wordlist-box" id="wordListBox"></div>
-  <div class="note">
-    لیست کامل ۲۰۴۸ کلمه. کلمات نامعتبر در کادر بررسی دستی با رنگ قرمز و پیشنهاد جایگزین نمایش داده می‌شوند — روی پیشنهاد کلیک کنید تا اصلاح شود. چک‌سام عبارت نیز به‌صورت خودکار بررسی می‌شود.
-  </div>
 </div>
 
 <div class="card">
@@ -414,39 +335,6 @@
     return words.join(' ');
   }
 
-  // ============================================================
-  //  اعتبارسنجی BIP39 + پیشنهاد کلمه (جدید)
-  // ============================================================
-  function levenshtein(a, b) {
-    const m = a.length, n = b.length;
-    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-    for (let i = 0; i <= m; i++) dp[i][0] = i;
-    for (let j = 0; j <= n; j++) dp[0][j] = j;
-    for (let i = 1; i <= m; i++) {
-      for (let j = 1; j <= n; j++) {
-        dp[i][j] = Math.min(
-          dp[i - 1][j] + 1,
-          dp[i][j - 1] + 1,
-          dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-        );
-      }
-    }
-    return dp[m][n];
-  }
-
-  function suggestWords(word) {
-    const lower = word.toLowerCase();
-    const prefixMatches = WORDLIST.filter(w => w.startsWith(lower)).slice(0, 6);
-    if (prefixMatches.length) return prefixMatches;
-    const scored = [];
-    for (const w of WORDLIST) {
-      const d = levenshtein(lower, w);
-      if (d <= 2) scored.push({ w, d });
-    }
-    scored.sort((a, b) => a.d - b.d || a.w.localeCompare(b.w));
-    return scored.slice(0, 6).map(x => x.w);
-  }
-
   async function checkMnemonicChecksum(words) {
     let bits = '';
     for (const w of words) {
@@ -470,98 +358,6 @@
     return expected === actual;
   }
 
-  let validateTimer = null;
-  function scheduleValidate() {
-    clearTimeout(validateTimer);
-    validateTimer = setTimeout(validateManualPhrase, 350);
-  }
-
-  async function validateManualPhrase() {
-    const phrase = $('manualPhrase').value.trim().toLowerCase();
-    const box = $('manualValidation');
-    if (!phrase) { box.innerHTML = ''; return; }
-    const words = phrase.split(/\s+/).filter(Boolean);
-    const validLengths = [12, 15, 18, 21, 24];
-    const invalidWords = [];
-    const statuses = words.map((w, i) => {
-      const ok = WORDLIST.includes(w);
-      if (!ok) invalidWords.push({ word: w, position: i, suggestions: suggestWords(w) });
-      return { word: w, ok };
-    });
-
-    let html = '<div class="phrase-words">';
-    for (const s of statuses) {
-      html += `<span class="phrase-word ${s.ok ? 'valid' : 'invalid'}">${s.word}</span>`;
-    }
-    html += '</div>';
-    const lengthOk = validLengths.includes(words.length);
-    html += `<div class="note">تعداد کلمات: ${words.length} ${lengthOk ? '✓' : '✗ (باید ۱۲، ۱۵، ۱۸، ۲۱ یا ۲۴ باشد)'}</div>`;
-
-    if (invalidWords.length) {
-      html += '<div class="status bad">کلمات نامعتبر — روی پیشنهاد کلیک کنید تا جایگزین شود:</div>';
-      for (const iw of invalidWords) {
-        html += `<div style="margin:4px 0; font-size:12px"><span class="phrase-word invalid">${iw.word}</span> <span style="color:#888">(کلمه ${iw.position + 1}):</span> `;
-        if (iw.suggestions.length) {
-          html += iw.suggestions.map(s =>
-            `<span class="word-suggestion" data-word="${s}" data-pos="${iw.position}">${s}</span>`
-          ).join('');
-        } else {
-          html += '<span style="color:#888">— پیشنهادی پیدا نشد</span>';
-        }
-        html += '</div>';
-      }
-      box.innerHTML = html;
-      box.querySelectorAll('.word-suggestion').forEach(el => {
-        el.addEventListener('click', () => {
-          const pos = Number(el.dataset.pos);
-          const w = el.dataset.word;
-          const arr = words.slice();
-          arr[pos] = w;
-          $('manualPhrase').value = arr.join(' ');
-          scheduleValidate();
-        });
-      });
-      return;
-    }
-
-    if (!lengthOk) {
-      html += '<div class="status warn">تعداد کلمات معتبر نیست.</div>';
-      box.innerHTML = html;
-      return;
-    }
-
-    const csumOk = await checkMnemonicChecksum(words);
-    if (!csumOk) {
-      html += '<div class="status bad">چک‌سام نامعتبر است — یکی از کلمات اشتباه است. لطفاً دوباره بررسی کنید.</div>';
-    } else {
-      html += '<div class="status ok">✓ عبارت معتبر است — می‌توانید بررسی را شروع کنید.</div>';
-    }
-    box.innerHTML = html;
-  }
-
-  // ============================================================
-  //  رندر لیست کلمات
-  // ============================================================
-  function renderWordList(filter) {
-    const box = $('wordListBox');
-    const q = (filter || '').toLowerCase().trim();
-    let html = '';
-    let count = 0;
-    for (let i = 0; i < WORDLIST.length; i++) {
-      const w = WORDLIST[i];
-      if (q && !w.includes(q)) continue;
-      const cls = q && w === q ? ' highlight' : '';
-      html += `<div class="word-item${cls}"><span>${w}</span><span class="idx">${i}</span></div>`;
-      count++;
-    }
-    if (!count) html = '<div style="color:#888;padding:8px;grid-column:1/-1">کلمه‌ای یافت نشد.</div>';
-    box.innerHTML = html;
-    $('wordListCount').textContent = count + ' از ' + WORDLIST.length;
-  }
-
-  // ============================================================
-  //  Derivation (بدون تغییر)
-  // ============================================================
   async function deriveAddress(phrase, addrType) {
     const enc = new TextEncoder();
     const seed = await pbkdf2Sha512(enc.encode(phrase), enc.encode("mnemonic"), 2048, 512);
@@ -620,23 +416,17 @@
   }
 
   // ============================================================
-  //  منابع API + پروکسی + کول‌داون (بدون تغییر)
+  //  منابع API — برگرداندن موجودی + تعداد تراکنش
   // ============================================================
   const cooldowns = {};
-  function wrapWithProxy(targetUrl) {
-    const custom = ($('customProxy') && $('customProxy').value || '').trim();
-    if (!custom) return targetUrl;
-    if (custom.includes('{url}')) return custom.replace('{url}', encodeURIComponent(targetUrl));
-    if (custom.endsWith('=') || custom.endsWith('?')) return custom + encodeURIComponent(targetUrl);
-    return custom + encodeURIComponent(targetUrl);
-  }
 
   function parseEsplora(data) {
     const c = data.chain_stats || {};
     const m = data.mempool_stats || {};
     const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
     const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
-    return { confirmed, unconfirmed, total: confirmed + unconfirmed };
+    const txCount = (c.tx_count || 0) + (m.tx_count || 0);
+    return { confirmed, unconfirmed, total: confirmed + unconfirmed, txCount };
   }
 
   const BALANCE_SOURCES = [
@@ -662,19 +452,19 @@
       parseDetailed: (data) => {
         const confirmed = parseFloat(data.balance || 0) / 1e8;
         const unconfirmed = parseFloat(data.unconfirmedBalance || 0) / 1e8;
-        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
+        const txCount = (Number(data.txs) || 0) + (Number(data.unconfirmedTxs) || 0);
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed, txCount };
       }
     },
     {
       name: 'Blockchain.info',
-      build: (a) => 'https://blockchain.info/q/addressbalance/' + a + '?cors=true',
+      build: (a) => 'https://blockchain.info/rawaddr/' + a + '?cors=true',
       timeout: 20000,
-      responseType: 'text',
-      parseDetailed: (text) => {
-        const sat = Number(String(text).trim());
-        if (isNaN(sat)) throw new Error('پاسخ نامعتبر');
-        const confirmed = sat / 1e8;
-        return { confirmed, unconfirmed: 0, total: confirmed };
+      responseType: 'json',
+      parseDetailed: (data) => {
+        const confirmed = (Number(data.final_balance) || 0) / 1e8;
+        const txCount = Number(data.n_tx) || 0;
+        return { confirmed, unconfirmed: 0, total: confirmed, txCount };
       }
     },
     {
@@ -690,7 +480,8 @@
         const d = entry && entry.address ? entry.address : {};
         const confirmed = (d.balance || 0) / 1e8;
         const unconfirmed = (d.unconfirmed_balance || 0) / 1e8;
-        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
+        const txCount = Number(d.transaction_count) || 0;
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed, txCount };
       }
     }
   ];
@@ -713,7 +504,7 @@
     }
   }
 
-  async function checkBalanceSequential(address) {
+  async function checkAddressActivity(address) {
     const errs = [];
     for (const src of BALANCE_SOURCES) {
       const now = Date.now();
@@ -722,12 +513,11 @@
         continue;
       }
       const targetUrl = src.build(address);
-      const finalUrl = wrapWithProxy(targetUrl);
       try {
-        const data = await fetchData(finalUrl, src.timeout || 20000, src.responseType);
+        const data = await fetchData(targetUrl, src.timeout || 20000, src.responseType);
         const bal = src.parseDetailed(data);
-        if (isNaN(bal.total) || bal.total < 0) throw new Error('پاسخ نامعتبر');
-        return { ...bal, source: src.name + (($('customProxy') && $('customProxy').value.trim()) ? ' (proxy)' : '') };
+        if (isNaN(bal.total) || bal.total < 0 || isNaN(bal.txCount)) throw new Error('پاسخ نامعتبر');
+        return { ...bal, source: src.name };
       } catch (e) {
         if (e.isRateLimit) cooldowns[src.name] = now + 120000;
         else cooldowns[src.name] = now + 60000;
@@ -739,9 +529,9 @@
   }
 
   // ============================================================
-  //  IndexedDB (بدون تغییر)
+  //  IndexedDB
   // ============================================================
-  const DB_NAME = 'btc-finder-v9';
+  const DB_NAME = 'btc-finder-v11';
   const STORE_NAME = 'found';
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -791,11 +581,12 @@
     const items = await loadAllFound();
     const el = $('foundTable');
     if (!items || items.length === 0) { el.innerHTML = 'هنوز نتیجه‌ای پیدا نشده.'; return; }
-    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th></tr>';
+    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>تراکنش‌ها</th><th>موجودی</th></tr>';
     for (const it of items.slice().reverse()) {
       html += `<tr class="found-row">
         <td><span class="tag ${it.addrType || ''}">${(it.addrType || '').toUpperCase()}</span></td>
         <td>${it.address}</td>
+        <td>${it.txCount || 0}</td>
         <td>${(it.total || 0).toFixed(8)} BTC</td>
       </tr>`;
     }
@@ -810,17 +601,19 @@
     $('resultArea').innerHTML = `
       <div class="row"><label>نوع آدرس</label><input value="${typeLabel(type)}" readonly></div>
       <div class="row"><label>آدرس</label><input value="${addr}" readonly></div>
+      <div class="row"><label>تعداد تراکنش‌ها</label><input value="${res.txCount}" readonly></div>
       <div class="row"><label>موجودی کل</label><input value="${res.total.toFixed(8)} BTC (${res.source})" readonly></div>
       <div class="row"><label>تأییدشده</label><input value="${res.confirmed.toFixed(8)} BTC" readonly></div>
       <div class="row"><label>تأییدنشده</label><input value="${res.unconfirmed.toFixed(8)} BTC" readonly></div>
     `;
   }
   function showAllResults(results) {
-    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th><th>منبع</th></tr>';
+    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>تراکنش‌ها</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th><th>منبع</th></tr>';
     for (const r of results) {
-      html += `<tr class="${(r.total || 0) > 0 ? 'found-row' : ''}">
+      html += `<tr class="${(r.txCount || 0) > 0 ? 'found-row' : ''}">
         <td><span class="tag ${r.type}">${typeLabel(r.type)}</span></td>
         <td>${r.address}</td>
+        <td>${r.txCount || 0}</td>
         <td>${(r.total || 0).toFixed(8)}</td>
         <td>${(r.confirmed || 0).toFixed(8)}</td>
         <td>${(r.unconfirmed || 0).toFixed(8)}</td>
@@ -842,11 +635,10 @@
     for (const src of BALANCE_SOURCES) {
       addLine('• ' + src.name + ' ...');
       const targetUrl = src.build(testAddr);
-      const finalUrl = wrapWithProxy(targetUrl);
       try {
-        const data = await fetchData(finalUrl, src.timeout || 20000, src.responseType);
+        const data = await fetchData(targetUrl, src.timeout || 20000, src.responseType);
         const bal = src.parseDetailed(data);
-        addLine('   موفق → ' + bal.total.toFixed(4) + ' BTC');
+        addLine('   موفق → تراکنش: ' + bal.txCount + ' | موجودی: ' + bal.total.toFixed(4) + ' BTC');
       } catch (e) {
         addLine('   ناموفق: ' + (e.name === 'AbortError' ? 'تایم‌اوت' : (e.message || 'خطا')));
       }
@@ -873,7 +665,6 @@
       status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
       const phrase = await generateMnemonic(strength);
 
-      // بررسی امنیتی چک‌سام عبارت تولیدشده (جدید)
       const gwords = phrase.split(/\s+/);
       const gok = await checkMnemonicChecksum(gwords);
       if (!gok) throw new Error('عبارت تولیدشده چک‌سام معتبر ندارد — دوباره تلاش کنید.');
@@ -892,21 +683,22 @@
         if (!running || stopped) break;
 
         try {
-          const res = await checkBalanceSequential(addr);
+          const res = await checkAddressActivity(addr);
           $('activeServer').textContent = res.source;
           results.push({ type, address: addr, ...res });
-          if (res.total > 0) {
+          if (res.txCount > 0) {
             foundInCycle = true; found++;
             $('foundCount').textContent = found;
             await saveFound({
               phrase, address: addr, addrType: type,
               total: res.total, confirmed: res.confirmed, unconfirmed: res.unconfirmed,
+              txCount: res.txCount,
               source: res.source, timestamp: Date.now()
             });
             await renderFoundTable();
           }
         } catch (apiErr) {
-          results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
+          results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, txCount: 0, source: 'خطا' });
           status('balanceStatus', 'خطای API برای ' + type + ': ' + apiErr.message, 'warn');
         }
         if (types.length > 1) await sleep(3000);
@@ -915,7 +707,7 @@
       if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
       else if (results.length > 1) showAllResults(results);
 
-      status('autoStatus', 'چرخه ' + count + ' کامل شد.' + (foundInCycle ? ' 🎉 موجودی پیدا شد.' : ''), foundInCycle ? 'ok' : '');
+      status('autoStatus', 'چرخه ' + count + ' کامل شد.' + (foundInCycle ? ' 🎉 آدرس دارای تراکنش پیدا شد.' : ''), foundInCycle ? 'ok' : '');
 
     } catch (e) {
       status('autoStatus', 'خطا: ' + (e && e.message ? e.message : e), 'bad');
@@ -937,75 +729,17 @@
     for (const type of types) {
       const addr = await deriveAddress(phrase, type);
       try {
-        const res = await checkBalanceSequential(addr);
+        const res = await checkAddressActivity(addr);
         $('activeServer').textContent = res.source;
         results.push({ type, address: addr, ...res });
       } catch (e) {
-        results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
+        results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, txCount: 0, source: 'خطا' });
       }
       if (types.length > 1) await sleep(3000);
     }
     if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
     else showAllResults(results);
     status('balanceStatus', 'رفرش انجام شد.', 'ok');
-  }
-
-  // ============================================================
-  //  بررسی دستی — با اعتبارسنجی کامل (به‌روزشده)
-  // ============================================================
-  let manualBusy = false;
-  async function manualCheck() {
-    if (manualBusy) return;
-    manualBusy = true;
-    const phrase = $('manualPhrase').value.trim().toLowerCase();
-    const out = $('manualResult');
-    if (!phrase) { out.innerHTML = '<div class="status warn">عبارت را وارد کنید.</div>'; manualBusy = false; return; }
-    const words = phrase.split(/\s+/).filter(Boolean);
-    const validLengths = [12, 15, 18, 21, 24];
-    if (!validLengths.includes(words.length)) {
-      out.innerHTML = '<div class="status bad">تعداد کلمات باید ۱۲، ۱۵، ۱۸، ۲۱ یا ۲۴ باشد.</div>';
-      manualBusy = false; return;
-    }
-    const invalid = words.filter(w => !WORDLIST.includes(w));
-    if (invalid.length) {
-      out.innerHTML = '<div class="status bad">کلمات نامعتبر: ' + invalid.join(', ') + ' — ابتدا اصلاح کنید.</div>';
-      manualBusy = false; return;
-    }
-    const csumOk = await checkMnemonicChecksum(words);
-    if (!csumOk) {
-      out.innerHTML = '<div class="status bad">چک‌سام عبارت نامعتبر است. یکی از کلمات اشتباه است.</div>';
-      manualBusy = false; return;
-    }
-    out.innerHTML = '<div class="status warn">عبارت معتبر است. در حال محاسبه... صبر کنید</div>';
-    try {
-      const types = ['bip44', 'bip49', 'bip84', 'bip86'];
-      const results = [];
-      for (const type of types) {
-        const addr = await deriveAddress(phrase, type);
-        let res = { total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' };
-        try { res = await checkBalanceSequential(addr); } catch (e) {}
-        results.push({ type, address: addr, ...res });
-        await sleep(3000);
-      }
-      let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th><th>منبع</th></tr>';
-      let anyFound = false;
-      for (const r of results) {
-        if ((r.total || 0) > 0) anyFound = true;
-        html += `<tr class="${(r.total || 0) > 0 ? 'found-row' : ''}">
-          <td><span class="tag ${r.type}">${typeLabel(r.type)}</span></td>
-          <td>${r.address}</td>
-          <td>${(r.total || 0).toFixed(8)}</td>
-          <td>${(r.confirmed || 0).toFixed(8)}</td>
-          <td>${(r.unconfirmed || 0).toFixed(8)}</td>
-          <td>${r.source || 'خطا'}</td>
-        </tr>`;
-      }
-      html += '</table>';
-      out.innerHTML = html + (anyFound ? '<div class="status ok">🎉 موجودی پیدا شد!</div>' : '<div class="status">موجودی صفر است یا API خطا داد.</div>');
-    } catch (e) {
-      out.innerHTML = '<div class="status bad">خطا: ' + e.message + '</div>';
-    }
-    manualBusy = false;
   }
 
   function start() {
@@ -1027,26 +761,9 @@
   $('autoStop').addEventListener('click', stop);
   $('refreshBal').addEventListener('click', refreshCurrentBalance);
   $('testNet').addEventListener('click', testNetwork);
-  $('manualCheck').addEventListener('click', manualCheck);
   $('clearFound').addEventListener('click', async () => {
     await clearFound(); await renderFoundTable();
     found = 0; $('foundCount').textContent = 0;
-  });
-
-  // جدید: اعتبارسنجی زندهٔ عبارت دستی
-  $('manualPhrase').addEventListener('input', scheduleValidate);
-
-  // جدید: جستجو در لیست کلمات
-  $('wordSearch').addEventListener('input', (e) => renderWordList(e.target.value));
-
-  // جدید: کلیک روی کلمه در لیست = افزودن به عبارت دستی (event delegation)
-  $('wordListBox').addEventListener('click', (e) => {
-    const item = e.target.closest('.word-item');
-    if (!item) return;
-    const w = item.querySelector('span').textContent;
-    const cur = $('manualPhrase').value.trim();
-    $('manualPhrase').value = cur ? cur + ' ' + w : w;
-    scheduleValidate();
   });
 
   function updateAddrTypeVisibility() {
@@ -1055,9 +772,6 @@
   $('scanMode').addEventListener('change', updateAddrTypeVisibility);
   updateAddrTypeVisibility();
   renderFoundTable();
-
-  // جدید: رندر اولیه لیست کلمات
-  renderWordList('');
 
 })();
 </script>
