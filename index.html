@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جستجوی خودکار بیت‌کوین — نسخه v7</title>
+<title>جستجوی خودکار بیت‌کوین — نسخه v8</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Tahoma, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 16px; font-size: 15px; }
@@ -45,7 +45,7 @@
 </head>
 <body>
 
-<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v7 — پایدار برای موبایل</span></h2>
+<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v8 — اتصال مستقیم</span></h2>
 
 <div class="card">
   <div class="counter">
@@ -89,11 +89,11 @@
   </div>
   <div class="row">
     <label>تأخیر بین چرخه‌ها (میلی‌ثانیه)</label>
-    <input id="delayMs" type="number" value="3000" min="500" max="15000">
+    <input id="delayMs" type="number" value="5000" min="1000" max="20000">
   </div>
   <div class="row">
     <label>حداکثر تعداد چرخه (0 = بی‌نهایت)</label>
-    <input id="maxCycles" type="number" value="30" min="0">
+    <input id="maxCycles" type="number" value="20" min="0">
   </div>
 </div>
 
@@ -150,6 +150,7 @@
   }
   function setVal(id, val) { var el = $(id); if (el) el.value = val; }
   function logNet(msg) { var el = $('netLog'); if (el) el.textContent = msg; }
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
   const P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
   const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
@@ -402,15 +403,11 @@
   }
 
   // ============================================================
-  //  منابع API: Mempool از طریق دو پروکسی CORS + Blockchair مستقیم
+  //  منابع API مستقیم (بدون پروکسی‌های مسدود)
   // ============================================================
   function parseEsplora(data) {
-    let inner = data;
-    if (data && typeof data.contents === 'string') {
-      inner = JSON.parse(data.contents);
-    }
-    const c = inner.chain_stats || {};
-    const m = inner.mempool_stats || {};
+    const c = data.chain_stats || {};
+    const m = data.mempool_stats || {};
     const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
     const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
     return { confirmed, unconfirmed, total: confirmed + unconfirmed };
@@ -418,41 +415,55 @@
 
   const BALANCE_SOURCES = [
     {
-      name: 'Mempool (AllOrigins)',
-      build: (a) => 'https://api.allorigins.win/get?url=' + encodeURIComponent('https://mempool.space/api/address/' + a),
-      timeout: 15000,
+      name: 'Mempool Direct',
+      build: (a) => 'https://mempool.space/api/address/' + a,
+      timeout: 12000,
+      responseType: 'json',
       parseDetailed: parseEsplora
     },
     {
-      name: 'Mempool (CodeTabs)',
-      build: (a) => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent('https://mempool.space/api/address/' + a),
-      timeout: 15000,
-      parseDetailed: parseEsplora
-    },
-    {
-      name: 'Blockchair',
-      build: (a) => 'https://api.blockchair.com/bitcoin/dashboards/address/' + a,
-      timeout: 15000,
+      name: 'Trezor Blockbook 1',
+      build: (a) => 'https://btc1.trezor.io/api/v2/address/' + a,
+      timeout: 12000,
+      responseType: 'json',
       parseDetailed: (data) => {
-        const map = (data && data.data) ? data.data : {};
-        const keys = Object.keys(map);
-        if (!keys.length) throw new Error('پاسخ نامعتبر');
-        const entry = map[keys[0]];
-        const d = (entry && entry.address) ? entry.address : {};
-        const confirmed = (d.balance || 0) / 1e8;
-        const unconfirmed = (d.unconfirmed_balance || 0) / 1e8;
+        const confirmed = (parseFloat(data.balance || 0)) / 1e8;
+        const unconfirmed = (parseFloat(data.unconfirmedBalance || 0)) / 1e8;
         return { confirmed, unconfirmed, total: confirmed + unconfirmed };
+      }
+    },
+    {
+      name: 'Trezor Blockbook 2',
+      build: (a) => 'https://btc2.trezor.io/api/v2/address/' + a,
+      timeout: 12000,
+      responseType: 'json',
+      parseDetailed: (data) => {
+        const confirmed = (parseFloat(data.balance || 0)) / 1e8;
+        const unconfirmed = (parseFloat(data.unconfirmedBalance || 0)) / 1e8;
+        return { confirmed, unconfirmed, total: confirmed + unconfirmed };
+      }
+    },
+    {
+      name: 'Blockchain.info /q',
+      build: (a) => 'https://blockchain.info/q/addressbalance/' + a + '?cors=true',
+      timeout: 12000,
+      responseType: 'text',
+      parseDetailed: (text) => {
+        const sat = Number(text.trim());
+        if (isNaN(sat)) throw new Error('پاسخ متنی نامعتبر');
+        const confirmed = sat / 1e8;
+        return { confirmed, unconfirmed: 0, total: confirmed };
       }
     }
   ];
 
-  async function fetchJson(url, timeoutMs) {
+  async function fetchData(url, timeoutMs, responseType) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs || 15000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 12000);
     try {
       const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-      if (res.status === 429) { const e = new Error('HTTP 429'); e.is429 = true; throw e; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (responseType === 'text') return await res.text();
       return await res.json();
     } finally { clearTimeout(timer); }
   }
@@ -461,7 +472,7 @@
     const errs = [];
     for (const src of BALANCE_SOURCES) {
       try {
-        const data = await fetchJson(src.build(address), src.timeout || 15000);
+        const data = await fetchData(src.build(address), src.timeout || 12000, src.responseType);
         const bal = src.parseDetailed(data);
         if (isNaN(bal.total) || bal.total < 0) throw new Error('پاسخ نامعتبر');
         return { ...bal, source: src.name };
@@ -473,7 +484,7 @@
   }
 
   // ذخیره‌سازی IndexedDB
-  const DB_NAME = 'btc-finder-v7';
+  const DB_NAME = 'btc-finder-v8';
   const STORE_NAME = 'found';
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -548,7 +559,7 @@
     `;
   }
   function showAllResults(results) {
-    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th></tr>';
+    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th><th>منبع</th></tr>';
     for (const r of results) {
       html += `<tr class="${(r.total || 0) > 0 ? 'found-row' : ''}">
         <td><span class="tag ${r.type}">${typeLabel(r.type)}</span></td>
@@ -556,6 +567,7 @@
         <td>${(r.total || 0).toFixed(8)}</td>
         <td>${(r.confirmed || 0).toFixed(8)}</td>
         <td>${(r.unconfirmed || 0).toFixed(8)}</td>
+        <td>${r.source || 'خطا'}</td>
       </tr>`;
     }
     html += '</table>';
@@ -573,12 +585,13 @@
     for (const src of BALANCE_SOURCES) {
       addLine('• ' + src.name + ' ...');
       try {
-        const data = await fetchJson(src.build(testAddr), src.timeout || 15000);
+        const data = await fetchData(src.build(testAddr), src.timeout || 12000, src.responseType);
         const bal = src.parseDetailed(data);
         addLine('   موفق → ' + bal.total.toFixed(4) + ' BTC');
       } catch (e) {
         addLine('   ناموفق: ' + (e.name === 'AbortError' ? 'تایم‌اوت' : (e.message || 'خطا')));
       }
+      await sleep(1000);
     }
     status('balanceStatus', 'تست شبکه پایان یافت.', 'ok');
     testing = false;
@@ -631,7 +644,7 @@
           results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
           status('balanceStatus', 'خطای API برای ' + type + ': ' + apiErr.message, 'warn');
         }
-        if (types.length > 1) await new Promise(r => setTimeout(r, 2500));
+        if (types.length > 1) await sleep(3500);
       }
 
       if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
@@ -643,7 +656,7 @@
       status('autoStatus', 'خطا: ' + (e && e.message ? e.message : e), 'bad');
     } finally {
       if (running && !stopped) {
-        const delay = Number($('delayMs').value) || 3000;
+        const delay = Number($('delayMs').value) || 5000;
         setTimeout(runCycle, delay);
       }
     }
@@ -665,7 +678,7 @@
       } catch (e) {
         results.push({ type, address: addr, total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' });
       }
-      if (types.length > 1) await new Promise(r => setTimeout(r, 2500));
+      if (types.length > 1) await sleep(3500);
     }
     if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
     else showAllResults(results);
@@ -681,7 +694,7 @@
     if (!phrase) { out.innerHTML = '<div class="status warn">عبارت را وارد کنید.</div>'; manualBusy = false; return; }
     const words = phrase.split(/\s+/);
     if (words.length < 12) { out.innerHTML = '<div class="status warn">حداقل ۱۲ کلمه لازم است.</div>'; manualBusy = false; return; }
-    out.innerHTML = '<div class="status warn">در حال محاسبه... صبر کنید</div>';
+    out.innerHTML = '<div class="status warn">در حال محاسبه... (به دلیل محدودیت شبکه، بین هر آدرس ۳.۵ ثانیه صبر می‌شود)</div>';
     try {
       const types = ['bip44', 'bip49', 'bip84', 'bip86'];
       const results = [];
@@ -690,9 +703,9 @@
         let res = { total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' };
         try { res = await checkBalanceSequential(addr); } catch (e) {}
         results.push({ type, address: addr, ...res });
-        await new Promise(r => setTimeout(r, 2000));
+        await sleep(3500);
       }
-      let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th></tr>';
+      let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>تأییدشده</th><th>تأییدنشده</th><th>منبع</th></tr>';
       let anyFound = false;
       for (const r of results) {
         if ((r.total || 0) > 0) anyFound = true;
@@ -702,6 +715,7 @@
           <td>${(r.total || 0).toFixed(8)}</td>
           <td>${(r.confirmed || 0).toFixed(8)}</td>
           <td>${(r.unconfirmed || 0).toFixed(8)}</td>
+          <td>${r.source || 'خطا'}</td>
         </tr>`;
       }
       html += '</table>';
