@@ -3,96 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>جستجوی خودکار بیت‌کوین — نسخه نهایی</title>
+<title>جستجوی خودکار بیت‌کوین — نسخه کامل v4</title>
 <style>
   * { box-sizing: border-box; }
-  body {
-    font-family: Tahoma, sans-serif;
-    background: #0f1115;
-    color: #e6e6e6;
-    margin: 0;
-    padding: 16px;
-    font-size: 15px;
-  }
+  body { font-family: Tahoma, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 16px; font-size: 15px; }
   h2 { margin: 0 0 12px; font-size: 18px; color: #7ab8ff; }
   .row { margin: 8px 0; }
   label { display: block; margin-bottom: 4px; color: #aaa; font-size: 13px; }
-  input, select {
-    width: 100%;
-    padding: 10px;
-    border-radius: 8px;
-    border: 1px solid #2a2f3a;
-    background: #1a1d24;
-    color: #e6e6e6;
-    font-size: 14px;
-    direction: ltr;
-    text-align: left;
+  input, select, textarea {
+    width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #2a2f3a;
+    background: #1a1d24; color: #e6e6e6; font-size: 14px; direction: ltr; text-align: left;
+    font-family: inherit;
   }
   input[readonly] { background: #14171d; color: #9ad; }
-  button {
-    padding: 12px 18px;
-    border: none;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-    margin: 4px 4px 4px 0;
-  }
+  button { padding: 12px 18px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin: 4px 4px 4px 0; }
   #autoRun { background: #2d6cdf; color: #fff; }
   #autoStop { background: #c0392b; color: #fff; }
   #refreshBal { background: #2e7d32; color: #fff; font-size: 13px; padding: 10px 12px; }
   #testNet { background: #555; color: #fff; font-size: 13px; padding: 10px 12px; }
+  #manualCheck { background: #2e7d32; color: #fff; font-size: 13px; padding: 10px 14px; }
+  #clearFound { background: #555; color: #fff; font-size: 12px; padding: 6px 10px; }
   button:active { transform: scale(0.97); }
-  .status {
-    margin: 6px 0;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: #1a1d24;
-    border-right: 4px solid #444;
-    font-size: 13px;
-    min-height: 34px;
-    word-break: break-word;
-  }
+  .status { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: #1a1d24; border-right: 4px solid #444; font-size: 13px; min-height: 34px; word-break: break-word; }
   .status.ok { border-right-color: #4caf50; color: #b7e4b7; }
   .status.bad { border-right-color: #f44336; color: #ffb3ad; }
   .status.warn { border-right-color: #ff9800; color: #ffd699; }
-  .card {
-    background: #151820;
-    border: 1px solid #222834;
-    border-radius: 12px;
-    padding: 12px;
-    margin-bottom: 12px;
-  }
+  .card { background: #151820; border: 1px solid #222834; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .counter { font-size: 13px; color: #7ab8ff; margin-bottom: 8px; }
-  #netLog {
-    font-size: 12px;
-    line-height: 1.7;
-    white-space: pre-wrap;
-    direction: ltr;
-    text-align: left;
-    color: #ccc;
-    margin-top: 6px;
-  }
-  .badge {
-    display: inline-block;
-    font-size: 11px;
-    padding: 2px 6px;
-    border-radius: 6px;
-    background: #2a2f3a;
-    color: #9ad;
-    margin-right: 4px;
-  }
-  .note {
-    font-size: 11px;
-    color: #888;
-    margin-top: 8px;
-    line-height: 1.6;
-  }
+  #netLog { font-size: 12px; line-height: 1.7; white-space: pre-wrap; direction: ltr; text-align: left; color: #ccc; margin-top: 6px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #2a2f3a; color: #9ad; margin-right: 4px; }
+  .note { font-size: 11px; color: #888; margin-top: 8px; line-height: 1.6; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; direction: ltr; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid #222834; text-align: left; word-break: break-all; }
+  th { color: #7ab8ff; font-weight: normal; }
+  .found-row { color: #b7e4b7; }
+  .tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #2a2f3a; color: #9ad; margin-right: 4px; }
+  .tag.bip44 { background: #3a2a1a; color: #ffb877; }
+  .tag.bip49 { background: #1a2a3a; color: #77b8ff; }
+  .tag.bip84 { background: #1a3a2a; color: #77ffb8; }
+  .tag.bip86 { background: #3a1a3a; color: #ff77ff; }
 </style>
 </head>
 <body>
 
-<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v3 — Taproot + SegWit</span></h2>
+<h2>🔍 جستجوی خودکار بیت‌کوین <span class="badge">v4 — کامل</span></h2>
 
 <div class="card">
   <div class="counter">
@@ -102,17 +56,26 @@
   </div>
   <button id="autoRun">▶ شروع</button>
   <button id="autoStop">■ توقف</button>
-  <button id="refreshBal">🔄 رفرش موجودی فعلی</button>
+  <button id="refreshBal">🔄 رفرش</button>
   <button id="testNet">🌐 تست اتصال</button>
   <div class="status" id="autoStatus">آماده</div>
 </div>
 
 <div class="card">
   <div class="row">
+    <label>حالت اسکن</label>
+    <select id="scanMode">
+      <option value="single">تک‌نوع (یک آدرس در هر چرخه)</option>
+      <option value="all">همه انواع (BIP44 + BIP49 + BIP84 + BIP86)</option>
+    </select>
+  </div>
+  <div class="row" id="addrTypeRow">
     <label>نوع آدرس</label>
     <select id="addrType">
       <option value="bip86">Taproot — BIP86 (bc1p...)</option>
       <option value="bip84">SegWit — BIP84 (bc1q...)</option>
+      <option value="bip49">Nested SegWit — BIP49 (3...)</option>
+      <option value="bip44">Legacy — BIP44 (1...)</option>
     </select>
   </div>
   <div class="row">
@@ -126,25 +89,38 @@
     </select>
   </div>
   <div class="row">
-    <label>عبارت بازیابی (Mnemonic)</label>
+    <label>تأخیر بین چرخه‌ها (میلی‌ثانیه) — برای رعایت محدودیت API</label>
+    <input id="delayMs" type="number" value="500" min="100" max="5000">
+  </div>
+  <div class="row">
+    <label>حداکثر تعداد چرخه (0 = بی‌نهایت)</label>
+    <input id="maxCycles" type="number" value="1000" min="0">
+  </div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <label>عبارت بازیابی فعلی</label>
     <input id="phraseInput" readonly placeholder="—">
   </div>
-  <div class="row">
-    <label>آدرس بیت‌کوین</label>
-    <input id="addressInput" readonly placeholder="—">
+  <div id="resultArea">
+    <div class="status">هنوز نتیجه‌ای تولید نشده.</div>
   </div>
+</div>
+
+<div class="card">
+  <div class="counter">📋 نتایج پیدا شده (ذخیره‌شده در مرورگر)</div>
+  <button id="clearFound">🗑 پاک کردن همه</button>
+  <div id="foundTable">هنوز نتیجه‌ای پیدا نشده.</div>
+</div>
+
+<div class="card">
   <div class="row">
-    <label>موجودی کل</label>
-    <input id="balanceInput" readonly placeholder="—">
+    <label>🔍 بررسی دستی — عبارت بازیابی را وارد کنید (فقط خواندن)</label>
+    <input id="manualPhrase" placeholder="مثال: abandon abandon ... about">
   </div>
-  <div class="row">
-    <label>موجودی تأییدشده (Confirmed)</label>
-    <input id="confirmedInput" readonly placeholder="—">
-  </div>
-  <div class="row">
-    <label>موجودی تأییدنشده (Unconfirmed / Mempool)</label>
-    <input id="unconfirmedInput" readonly placeholder="—">
-  </div>
+  <button id="manualCheck">بررسی همه انواع آدرس</button>
+  <div id="manualResult"></div>
 </div>
 
 <div class="card">
@@ -157,7 +133,7 @@
 
 <div class="card">
   <div class="note">
-    ⚠️ این ابزار صرفاً برای آموزش و تست آدرس‌های تحت مالکیت خودتان است. استفاده از آن برای جستجوی عبارات بازیابی دیگران غیرقانونی است. توصیه می‌شود فقط روی بک‌اند خودمیزبان اجرا شود.
+    ⚠️ این ابزار صرفاً برای آموزش و تست آدرس‌های تحت مالکیت خودتان است. نتایج در حافظه مرورگر (IndexedDB) <b>به‌صورت رمزنگاری‌نشده</b> ذخیره می‌شوند — در صورت استفاده از کامپیوتر مشترک، پس از پایان پاک کنید.
   </div>
 </div>
 
@@ -176,22 +152,15 @@
   // ============================================================
   function $(id) { return document.getElementById(id); }
   function status(id, text, cls) {
-    var el = $(id);
-    if (!el) return;
+    var el = $(id); if (!el) return;
     el.textContent = text;
     el.className = 'status ' + (cls || '');
   }
-  function setVal(id, val) {
-    var el = $(id);
-    if (el) el.value = val;
-  }
-  function logNet(msg) {
-    var el = $('netLog');
-    if (el) el.textContent = msg;
-  }
+  function setVal(id, val) { var el = $(id); if (el) el.value = val; }
+  function logNet(msg) { var el = $('netLog'); if (el) el.textContent = msg; }
 
   // ============================================================
-  //  ۳. توابع رمزنگاری (secp256k1 + هش‌ها)
+  //  ۳. توابع رمزنگاری
   // ============================================================
   const P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
   const N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
@@ -209,15 +178,11 @@
     return mod(t, m);
   }
   function ptAdd(p1, p2) {
-    if (!p1) return p2;
-    if (!p2) return p1;
+    if (!p1) return p2; if (!p2) return p1;
     if (p1[0] === p2[0] && p1[1] !== p2[1]) return null;
     let lam;
-    if (p1[0] === p2[0]) {
-      lam = mod((3n * p1[0] * p1[0]) * modInv(2n * p1[1], P), P);
-    } else {
-      lam = mod((p2[1] - p1[1]) * modInv(p2[0] - p1[0], P), P);
-    }
+    if (p1[0] === p2[0]) lam = mod((3n * p1[0] * p1[0]) * modInv(2n * p1[1], P), P);
+    else lam = mod((p2[1] - p1[1]) * modInv(p2[0] - p1[0], P), P);
     let x3 = mod(lam * lam - p1[0] - p2[0], P);
     let y3 = mod(lam * (p1[0] - x3) - p1[1], P);
     return [x3, y3];
@@ -251,9 +216,7 @@
     out.set(xBytes, 1);
     return out;
   }
-  async function sha256(bytes) {
-    return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  }
+  async function sha256(bytes) { return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)); }
   async function hmacSha512(keyBytes, dataBytes) {
     const k = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
     return new Uint8Array(await crypto.subtle.sign('HMAC', k, dataBytes));
@@ -264,15 +227,11 @@
       name: 'PBKDF2', salt: saltBytes, iterations: iterations, hash: 'SHA-512'
     }, k, dkLenBits));
   }
-
-  // taghash برای BIP340/BIP341 (TapTweak)
   async function tagHash(tag, msg) {
     const tagBytes = new TextEncoder().encode(tag);
     const th = await sha256(tagBytes);
     const data = new Uint8Array(64 + msg.length);
-    data.set(th, 0);
-    data.set(th, 32);
-    data.set(msg, 64);
+    data.set(th, 0); data.set(th, 32); data.set(msg, 64);
     return await sha256(data);
   }
 
@@ -291,12 +250,10 @@
     }
     const K1 = [0x00000000, 0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xa953fd4e];
     const K2 = [0x50a28be6, 0x5c4dd124, 0x6d703ef3, 0x7a6d76e9, 0x00000000];
-    const len = utf8.length;
-    const bitLen = len * 8;
+    const len = utf8.length, bitLen = len * 8;
     const padLen = ((len + 9 + 63) >> 6) << 6;
     const buf = new Uint8Array(padLen);
-    buf.set(utf8);
-    buf[len] = 0x80;
+    buf.set(utf8); buf[len] = 0x80;
     const dv = new DataView(buf.buffer);
     dv.setUint32(padLen - 8, bitLen >>> 0, true);
     dv.setUint32(padLen - 4, Math.floor(bitLen / 4294967296), true);
@@ -314,18 +271,13 @@
         ar = er; er = dr; dr = rol(10, cr); cr = br; br = tr;
       }
       let t = (h1 + cl + dr) | 0;
-      h1 = (h2 + dl + er) | 0;
-      h2 = (h3 + el + ar) | 0;
-      h3 = (h4 + al + br) | 0;
-      h4 = (h0 + bl + cr) | 0;
-      h0 = t;
+      h1 = (h2 + dl + er) | 0; h2 = (h3 + el + ar) | 0;
+      h3 = (h4 + al + br) | 0; h4 = (h0 + bl + cr) | 0; h0 = t;
     }
     const out = new Uint8Array(20);
     const odv = new DataView(out.buffer);
-    odv.setUint32(0, h0, true);
-    odv.setUint32(4, h1, true);
-    odv.setUint32(8, h2, true);
-    odv.setUint32(12, h3, true);
+    odv.setUint32(0, h0, true); odv.setUint32(4, h1, true);
+    odv.setUint32(8, h2, true); odv.setUint32(12, h3, true);
     odv.setUint32(16, h4, true);
     return out;
   }
@@ -341,8 +293,6 @@
     return ret;
   }
 
-  // کدگذاری Bech32 / Bech32m
-  // constant = 1 برای Bech32 (SegWit v0), 0x2bc830a3 برای Bech32m (Taproot v1)
   function bech32EncodeWords(hrp, data5, constant) {
     if (constant === undefined) constant = 1;
     const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
@@ -370,8 +320,32 @@
     return hrp + "1" + data5.concat(chk).map(x => CHARSET[x]).join("");
   }
 
+  // Base58Check برای BIP44 و BIP49
+  const B58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  function base58Encode(bytes) {
+    let num = bytesToBigInt(bytes);
+    let result = '';
+    while (num > 0n) {
+      result = B58_ALPHABET[Number(num % 58n)] + result;
+      num /= 58n;
+    }
+    for (let i = 0; i < bytes.length && bytes[i] === 0; i++) result = '1' + result;
+    return result || '1';
+  }
+  async function base58CheckEncode(version, payload) {
+    const data = new Uint8Array(1 + payload.length);
+    data[0] = version;
+    data.set(payload, 1);
+    const h1 = await sha256(data);
+    const h2 = await sha256(h1);
+    const full = new Uint8Array(data.length + 4);
+    full.set(data, 0);
+    full.set(h2.slice(0, 4), data.length);
+    return base58Encode(full);
+  }
+
   // ============================================================
-  //  ۴. تولید عبارت و آدرس (BIP84 و BIP86)
+  //  ۴. تولید عبارت و آدرس (BIP44/49/84/86)
   // ============================================================
   async function generateMnemonic(strengthBits) {
     const entBytesLen = strengthBits / 8;
@@ -382,16 +356,14 @@
     let bits = '';
     for (let i = 0; i < entBytesLen; i++) bits += ent[i].toString(2).padStart(8, '0');
     bits += hash[0].toString(2).padStart(8, '0').slice(0, csBits);
-
     let words = [];
     for (let i = 0; i < bits.length; i += 11) {
-      let idx = parseInt(bits.slice(i, i + 11), 2);
-      words.push(WORDLIST[idx]);
+      words.push(WORDLIST[parseInt(bits.slice(i, i + 11), 2)]);
     }
     return words.join(' ');
   }
 
-  async function deriveBitcoinAddress(phrase, addrType) {
+  async function deriveAddress(phrase, addrType) {
     const enc = new TextEncoder();
     const seed = await pbkdf2Sha512(enc.encode(phrase), enc.encode("mnemonic"), 2048, 512);
     const I0 = await hmacSha512(enc.encode("Bitcoin seed"), seed);
@@ -400,12 +372,8 @@
 
     async function child(k, c, idx) {
       let data = new Uint8Array(37);
-      if (idx >= 0x80000000) {
-        data[0] = 0;
-        data.set(bigIntToBytes(k, 32), 1);
-      } else {
-        data.set(getCompressedPub(k), 0);
-      }
+      if (idx >= 0x80000000) { data[0] = 0; data.set(bigIntToBytes(k, 32), 1); }
+      else { data.set(getCompressedPub(k), 0); }
       const dv = new DataView(data.buffer);
       dv.setUint32(33, idx, false);
       const I = await hmacSha512(c, data);
@@ -413,37 +381,44 @@
       return { priv: mod(k + IL, N), chain: I.slice(32, 64) };
     }
 
-    const purpose = (addrType === 'bip86') ? 86 : 84;
-    const path = [0x80000000 + purpose, 0x80000000 + 0, 0x80000000 + 0, 0, 0];
+    const purposes = { bip44: 44, bip49: 49, bip84: 84, bip86: 86 };
+    const purpose = purposes[addrType] || 84;
+    const path = [0x80000000 + purpose, 0x80000000, 0x80000000, 0, 0];
     for (let i = 0; i < path.length; i++) {
       const res = await child(priv, chain, path[i]);
-      priv = res.priv;
-      chain = res.chain;
+      priv = res.priv; chain = res.chain;
     }
 
     if (addrType === 'bip86') {
-      // Taproot (P2TR): کلید داخلی x-only + TapTweak + خروجی x-only + Bech32m
       const Ppt = ptMul(priv, [Gx, Gy]);
       let d = priv;
-      if ((Ppt[1] & 1n) === 1n) d = N - d; // نرمال‌سازی به y زوج
+      if ((Ppt[1] & 1n) === 1n) d = N - d;
       const internalX = bigIntToBytes(Ppt[0], 32);
       const tweakHash = await tagHash("TapTweak", internalX);
       const t = bytesToBigInt(tweakHash) % N;
       const outD = mod(d + t, N);
       const Q = ptMul(outD, [Gx, Gy]);
       const outputKey = bigIntToBytes(Q[0], 32);
-      // مهم: پدینگ = true برای تبدیل 32 بایت به 52 گروه 5 بیتی
       const prog5 = convertBits(Array.from(outputKey), 8, 5, true);
-      const data5 = [1].concat(prog5); // نسخه شاهد = 1
-      return bech32EncodeWords("bc", data5, 0x2bc830a3); // Bech32m
-    } else {
-      // Native SegWit (P2WPKH): hash160(compressed pub) + نسخه شاهد 0 + Bech32
+      return bech32EncodeWords("bc", [1].concat(prog5), 0x2bc830a3);
+    } else if (addrType === 'bip84') {
       const pub = getCompressedPub(priv);
-      const sha = await sha256(pub);
-      const h160 = ripemd160(sha);
+      const h160 = ripemd160(await sha256(pub));
       const prog5 = convertBits(Array.from(h160), 8, 5, true);
-      const data5 = [0].concat(prog5);
-      return bech32EncodeWords("bc", data5, 1); // Bech32
+      return bech32EncodeWords("bc", [0].concat(prog5), 1);
+    } else if (addrType === 'bip49') {
+      const pub = getCompressedPub(priv);
+      const h160 = ripemd160(await sha256(pub));
+      const script = new Uint8Array(22);
+      script[0] = 0x00; script[1] = 0x14;
+      script.set(h160, 2);
+      const scriptHash = ripemd160(await sha256(script));
+      return base58CheckEncode(0x05, scriptHash);
+    } else {
+      // bip44
+      const pub = getCompressedPub(priv);
+      const h160 = ripemd160(await sha256(pub));
+      return base58CheckEncode(0x00, h160);
     }
   }
 
@@ -451,28 +426,22 @@
   //  ۵. منابع موجودی
   // ============================================================
   const BALANCE_SOURCES = [
-    // --- سرور خودمیزبان (اختیاری) ---
-    // برای فعال‌سازی: electrs را روی پورت 3000 با CORS فعال اجرا کنید.
-    // اگر در دسترس نباشد، خودکار به منابع عمومی سوییچ می‌شود.
     {
       name: 'Self-Hosted Esplora',
       build: (a) => 'http://127.0.0.1:3000/address/' + a,
       timeout: 1500,
       parseDetailed: (data) => {
-        const c = data.chain_stats || {};
-        const m = data.mempool_stats || {};
+        const c = data.chain_stats || {}, m = data.mempool_stats || {};
         const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
         const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
         return { confirmed, unconfirmed, total: confirmed + unconfirmed };
       }
     },
-    // --- منابع عمومی ---
     {
       name: 'Blockstream',
       build: (a) => 'https://blockstream.info/api/address/' + a,
       parseDetailed: (data) => {
-        const c = data.chain_stats || {};
-        const m = data.mempool_stats || {};
+        const c = data.chain_stats || {}, m = data.mempool_stats || {};
         const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
         const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
         return { confirmed, unconfirmed, total: confirmed + unconfirmed };
@@ -482,8 +451,7 @@
       name: 'Mempool',
       build: (a) => 'https://mempool.space/api/address/' + a,
       parseDetailed: (data) => {
-        const c = data.chain_stats || {};
-        const m = data.mempool_stats || {};
+        const c = data.chain_stats || {}, m = data.mempool_stats || {};
         const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
         const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
         return { confirmed, unconfirmed, total: confirmed + unconfirmed };
@@ -493,8 +461,7 @@
       name: 'Emzy',
       build: (a) => 'https://mempool.emzy.de/api/address/' + a,
       parseDetailed: (data) => {
-        const c = data.chain_stats || {};
-        const m = data.mempool_stats || {};
+        const c = data.chain_stats || {}, m = data.mempool_stats || {};
         const confirmed = ((c.funded_txo_sum || 0) - (c.spent_txo_sum || 0)) / 1e8;
         const unconfirmed = ((m.funded_txo_sum || 0) - (m.spent_txo_sum || 0)) / 1e8;
         return { confirmed, unconfirmed, total: confirmed + unconfirmed };
@@ -509,9 +476,7 @@
       const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
-    } finally {
-      clearTimeout(timer);
-    }
+    } finally { clearTimeout(timer); }
   }
 
   async function checkBalanceParallel(address) {
@@ -525,7 +490,6 @@
         throw new Error(src.name + ': ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || e)));
       }
     });
-
     try {
       return await Promise.any(promises);
     } catch (aggErr) {
@@ -535,7 +499,122 @@
   }
 
   // ============================================================
-  //  ۶. تست اتصال
+  //  ۶. ذخیره‌سازی یافته‌ها (IndexedDB)
+  // ============================================================
+  const DB_NAME = 'btc-finder-v4';
+  const DB_VERSION = 1;
+  const STORE_NAME = 'found';
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          const store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          store.createIndex('address', 'address', { unique: false });
+          store.createIndex('timestamp', 'timestamp', { unique: false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveFound(record) {
+    try {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).add(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      console.warn('saveFound failed:', e);
+    }
+  }
+
+  async function loadAllFound() {
+    try {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) { return []; }
+  }
+
+  async function clearFound() {
+    try {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) { console.warn(e); }
+  }
+
+  async function renderFoundTable() {
+    const items = await loadAllFound();
+    const el = $('foundTable');
+    if (!items || items.length === 0) {
+      el.innerHTML = 'هنوز نتیجه‌ای پیدا نشده.';
+      return;
+    }
+    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی</th><th>زمان</th></tr>';
+    for (const it of items.slice().reverse()) {
+      const time = new Date(it.timestamp).toLocaleString('fa-IR');
+      html += `<tr class="found-row">
+        <td><span class="tag ${it.addrType || ''}">${(it.addrType || '').toUpperCase()}</span></td>
+        <td>${it.address}</td>
+        <td>${(it.total || 0).toFixed(8)} BTC</td>
+        <td>${time}</td>
+      </tr>`;
+    }
+    html += '</table>';
+    el.innerHTML = html;
+  }
+
+  // ============================================================
+  //  ۷. نمایش نتیجه فعلی
+  // ============================================================
+  function typeLabel(t) {
+    return { bip44: 'Legacy (BIP44)', bip49: 'Nested SegWit (BIP49)', bip84: 'SegWit (BIP84)', bip86: 'Taproot (BIP86)' }[t] || t;
+  }
+
+  function showSingleResult(type, addr, res) {
+    const html = `
+      <div class="row"><label>نوع آدرس</label><input value="${typeLabel(type)}" readonly></div>
+      <div class="row"><label>آدرس</label><input value="${addr}" readonly></div>
+      <div class="row"><label>موجودی کل</label><input value="${res.total.toFixed(8)} BTC (${res.source})" readonly></div>
+      <div class="row"><label>تأییدشده</label><input value="${res.confirmed.toFixed(8)} BTC" readonly></div>
+      <div class="row"><label>تأییدنشده</label><input value="${res.unconfirmed.toFixed(8)} BTC" readonly></div>
+    `;
+    $('resultArea').innerHTML = html;
+  }
+
+  function showAllResults(results) {
+    let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی کل</th><th>تأییدشده</th><th>تأییدنشده</th></tr>';
+    for (const r of results) {
+      html += `<tr>
+        <td><span class="tag ${r.type}">${typeLabel(r.type)}</span></td>
+        <td>${r.address}</td>
+        <td>${(r.total || 0).toFixed(8)}</td>
+        <td>${(r.confirmed || 0).toFixed(8)}</td>
+        <td>${(r.unconfirmed || 0).toFixed(8)}</td>
+      </tr>`;
+    }
+    html += '</table>';
+    $('resultArea').innerHTML = html;
+  }
+
+  // ============================================================
+  //  ۸. تست اتصال
   // ============================================================
   let testing = false;
   async function testNetwork() {
@@ -543,28 +622,22 @@
     testing = true;
     const lines = [];
     function addLine(s) { lines.push(s); logNet(lines.join('\n')); }
-
     status('autoStatus', 'تست اتصال...');
     status('balanceStatus', 'در حال تست شبکه...', 'warn');
-    const testAddrSegWit = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
-    const testAddrTaproot = 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr';
-
-    for (let i = 0; i < BALANCE_SOURCES.length; i++) {
-      const src = BALANCE_SOURCES[i];
+    const testAddrs = [
+      ['SegWit', 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4'],
+      ['Taproot', 'bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr']
+    ];
+    for (const src of BALANCE_SOURCES) {
       addLine('• ' + src.name + ' ...');
-      try {
-        const data = await fetchJson(src.build(testAddrSegWit), src.timeout || 4500);
-        const bal = src.parseDetailed(data);
-        addLine('   SegWit OK → confirmed=' + bal.confirmed.toFixed(4) + ' unconfirmed=' + bal.unconfirmed.toFixed(4));
-      } catch (e) {
-        addLine('   SegWit FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
-      }
-      try {
-        const data2 = await fetchJson(src.build(testAddrTaproot), src.timeout || 4500);
-        const bal2 = src.parseDetailed(data2);
-        addLine('   Taproot OK → confirmed=' + bal2.confirmed.toFixed(4) + ' unconfirmed=' + bal2.unconfirmed.toFixed(4));
-      } catch (e) {
-        addLine('   Taproot FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
+      for (const [label, addr] of testAddrs) {
+        try {
+          const data = await fetchJson(src.build(addr), src.timeout || 4500);
+          const bal = src.parseDetailed(data);
+          addLine('   ' + label + ' OK → confirmed=' + bal.confirmed.toFixed(4) + ' unconfirmed=' + bal.unconfirmed.toFixed(4));
+        } catch (e) {
+          addLine('   ' + label + ' FAIL: ' + (e.name === 'AbortError' ? 'Timeout' : (e.message || 'خطا')));
+        }
       }
     }
     status('balanceStatus', 'تست شبکه پایان یافت.', 'ok');
@@ -572,122 +645,168 @@
   }
 
   // ============================================================
-  //  ۷. حلقه پیوسته
+  //  ۹. حلقه اصلی
   // ============================================================
-  let running = false;
-  let stopped = false;
-  let count = 0;
-  let found = 0;
+  let running = false, stopped = false, count = 0, found = 0;
 
   async function runCycle() {
     if (!running || stopped) return;
+    const maxCycles = Number($('maxCycles').value) || 0;
+    if (maxCycles > 0 && count >= maxCycles) {
+      status('autoStatus', 'به سقف چرخه (' + maxCycles + ') رسید. متوقف شد.', 'warn');
+      running = false; return;
+    }
     count++;
-    const myCycle = count;
     $('cycleCount').textContent = count;
 
     try {
-      status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
       const strength = Number($('wordCount').value);
+      status('autoStatus', 'چرخه ' + count + ' — تولید عبارت...');
       const phrase = await generateMnemonic(strength);
-
-      const addrType = $('addrType').value;
-      status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس (' + (addrType === 'bip86' ? 'Taproot' : 'SegWit') + ')...');
-      const addr = await deriveBitcoinAddress(phrase, addrType);
-
-      if (!running || stopped || myCycle !== count) return;
-
       setVal('phraseInput', phrase);
-      setVal('addressInput', addr);
-      setVal('balanceInput', 'در حال بررسی...');
-      setVal('confirmedInput', '—');
-      setVal('unconfirmedInput', '—');
-      $('activeServer').textContent = 'در حال اتصال...';
 
-      status('genStatus', 'عبارت تولید شد.', 'ok');
-      status('validateStatus', 'عبارت و آدرس معتبر است (' + addr.length + ' کاراکتر).', 'ok');
-      status('deriveStatus', 'آدرس ساخته شد (' + (addrType === 'bip86' ? 'BIP86 Taproot' : 'BIP84 SegWit') + ').', 'ok');
-      status('balanceStatus', 'در حال دریافت موجودی برای آدرس فعلی...', 'warn');
-      status('autoStatus', 'چرخه ' + count + ' — بررسی موجودی...');
+      const scanMode = $('scanMode').value;
+      const types = scanMode === 'all' ? ['bip44', 'bip49', 'bip84', 'bip86'] : [$('addrType').value];
+      const results = [];
+      let foundInCycle = false;
 
-      let res = null;
-      try {
-        res = await checkBalanceParallel(addr);
-      } catch (apiErr) {
-        if (myCycle === count) {
-          setVal('balanceInput', '—');
-          $('activeServer').textContent = 'خطا';
-          status('balanceStatus', 'خطای API: ' + apiErr.message + ' — ادامه...', 'warn');
+      for (const type of types) {
+        if (!running || stopped) break;
+        status('autoStatus', 'چرخه ' + count + ' — ساخت آدرس ' + type + '...');
+        const addr = await deriveAddress(phrase, type);
+        if (!running || stopped) break;
+
+        let res = null;
+        try {
+          res = await checkBalanceParallel(addr);
+        } catch (apiErr) {
+          status('balanceStatus', 'خطا: ' + apiErr.message, 'warn');
         }
+        if (res) {
+          $('activeServer').textContent = res.source;
+          results.push({ type, address: addr, ...res });
+          if (res.total > 0) {
+            foundInCycle = true;
+            found++;
+            $('foundCount').textContent = found;
+            await saveFound({
+              phrase: phrase, address: addr, addrType: type,
+              total: res.total, confirmed: res.confirmed, unconfirmed: res.unconfirmed,
+              source: res.source, timestamp: Date.now()
+            });
+            await renderFoundTable();
+          }
+        }
+        // تأخیر کوچک بین انواع
+        if (types.length > 1) await new Promise(r => setTimeout(r, 200));
       }
 
-      if (!running || stopped || myCycle !== count) return;
-
-      if (res) {
-        $('activeServer').textContent = res.source;
-        setVal('balanceInput', res.total.toFixed(8) + ' BTC (' + res.source + ')');
-        setVal('confirmedInput', res.confirmed.toFixed(8) + ' BTC');
-        setVal('unconfirmedInput', res.unconfirmed.toFixed(8) + ' BTC');
-        status('balanceStatus', 'موجودی به‌روزرسانی شد از ' + res.source, 'ok');
-
-        if (res.total > 0) {
-          found++;
-          $('foundCount').textContent = found;
-          status('autoStatus', '🎉 موجودی پیدا شد: ' + res.total.toFixed(8) + ' BTC — توقف', 'ok');
-          stopped = true;
-          running = false;
-          return;
-        }
+      if (results.length === 1) {
+        showSingleResult(results[0].type, results[0].address, results[0]);
+      } else if (results.length > 1) {
+        showAllResults(results);
       }
 
-      status('autoStatus', 'چرخه ' + count + ' کامل شد. ادامه...', 'ok');
+      status('autoStatus', 'چرخه ' + count + ' کامل شد.' + (foundInCycle ? ' 🎉 موجودی پیدا شد (ادامه...)' : ''), foundInCycle ? 'ok' : '');
 
     } catch (e) {
-      if (myCycle === count) {
-        status('autoStatus', 'چرخه ' + count + ' خطا: ' + (e && e.message ? e.message : e), 'bad');
-      }
+      status('autoStatus', 'خطا: ' + (e && e.message ? e.message : e), 'bad');
     } finally {
       if (running && !stopped) {
-        setTimeout(runCycle, 150);
+        const delay = Number($('delayMs').value) || 500;
+        setTimeout(runCycle, delay);
       }
     }
   }
 
   async function refreshCurrentBalance() {
-    const addr = $('addressInput').value;
-    if (!addr) {
-      status('balanceStatus', 'ابتدا یک آدرس تولید کنید.', 'warn');
-      return;
+    const addrEl = document.querySelector('#resultArea input:nth-of-type(2)');
+    const phrase = $('phraseInput').value;
+    if (!phrase) {
+      status('balanceStatus', 'ابتدا یک چرخه را اجرا کنید.', 'warn'); return;
     }
-    setVal('balanceInput', 'در حال بررسی...');
-    setVal('confirmedInput', '—');
-    setVal('unconfirmedInput', '—');
-    status('balanceStatus', 'رفرش دستی موجودی...', 'warn');
-    try {
-      const res = await checkBalanceParallel(addr);
-      $('activeServer').textContent = res.source;
-      setVal('balanceInput', res.total.toFixed(8) + ' BTC (' + res.source + ')');
-      setVal('confirmedInput', res.confirmed.toFixed(8) + ' BTC');
-      setVal('unconfirmedInput', res.unconfirmed.toFixed(8) + ' BTC');
-      status('balanceStatus', 'موجودی رفرش شد از ' + res.source, 'ok');
-    } catch (e) {
-      setVal('balanceInput', '—');
-      status('balanceStatus', 'خطا در رفرش: ' + e.message, 'bad');
+    status('balanceStatus', 'رفرش دستی...', 'warn');
+    const scanMode = $('scanMode').value;
+    const types = scanMode === 'all' ? ['bip44', 'bip49', 'bip84', 'bip86'] : [$('addrType').value];
+    const results = [];
+    for (const type of types) {
+      try {
+        const addr = await deriveAddress(phrase, type);
+        const res = await checkBalanceParallel(addr);
+        $('activeServer').textContent = res.source;
+        results.push({ type, address: addr, ...res });
+      } catch (e) {
+        status('balanceStatus', 'خطا در رفرش: ' + e.message, 'bad');
+        return;
+      }
     }
+    if (results.length === 1) showSingleResult(results[0].type, results[0].address, results[0]);
+    else showAllResults(results);
+    status('balanceStatus', 'رفرش انجام شد.', 'ok');
   }
 
+  // ============================================================
+  //  ۱۰. بررسی دستی (فقط خواندن)
+  // ============================================================
+  let manualBusy = false;
+  async function manualCheck() {
+    if (manualBusy) return;
+    manualBusy = true;
+    const phrase = $('manualPhrase').value.trim();
+    const out = $('manualResult');
+    if (!phrase) {
+      out.innerHTML = '<div class="status warn">عبارت را وارد کنید.</div>';
+      manualBusy = false; return;
+    }
+    const words = phrase.split(/\s+/);
+    if (words.length < 12) {
+      out.innerHTML = '<div class="status warn">عبارت باید حداقل ۱۲ کلمه باشد.</div>';
+      manualBusy = false; return;
+    }
+    out.innerHTML = '<div class="status warn">در حال محاسبه...</div>';
+    try {
+      const types = ['bip44', 'bip49', 'bip84', 'bip86'];
+      const results = [];
+      for (const type of types) {
+        const addr = await deriveAddress(phrase, type);
+        let res = null;
+        try { res = await checkBalanceParallel(addr); }
+        catch (e) { res = { total: 0, confirmed: 0, unconfirmed: 0, source: 'خطا' }; }
+        results.push({ type, address: addr, ...res });
+      }
+      let html = '<table><tr><th>نوع</th><th>آدرس</th><th>موجودی کل</th><th>تأییدشده</th><th>تأییدنشده</th></tr>';
+      let anyFound = false;
+      for (const r of results) {
+        const total = r.total || 0;
+        if (total > 0) anyFound = true;
+        html += `<tr class="${total > 0 ? 'found-row' : ''}">
+          <td><span class="tag ${r.type}">${typeLabel(r.type)}</span></td>
+          <td>${r.address}</td>
+          <td>${(r.total || 0).toFixed(8)}</td>
+          <td>${(r.confirmed || 0).toFixed(8)}</td>
+          <td>${(r.unconfirmed || 0).toFixed(8)}</td>
+        </tr>`;
+      }
+      html += '</table>';
+      out.innerHTML = html + (anyFound ? '<div class="status ok">🎉 موجودی پیدا شد!</div>' : '<div class="status">موجودی صفر است.</div>');
+    } catch (e) {
+      out.innerHTML = '<div class="status bad">خطا: ' + e.message + '</div>';
+    }
+    manualBusy = false;
+  }
+
+  // ============================================================
+  //  ۱۱. رویدادها
+  // ============================================================
   function start() {
     if (running) return;
-    running = true;
-    stopped = false;
-    count = 0;
+    running = true; stopped = false; count = 0;
     $('cycleCount').textContent = 0;
     status('autoStatus', 'شروع شد...');
     runCycle();
   }
-
   function stop() {
-    stopped = true;
-    running = false;
+    stopped = true; running = false;
     status('autoStatus', 'توقف شد.', 'bad');
   }
 
@@ -695,6 +814,23 @@
   $('autoStop').addEventListener('click', stop);
   $('refreshBal').addEventListener('click', refreshCurrentBalance);
   $('testNet').addEventListener('click', testNetwork);
+  $('manualCheck').addEventListener('click', manualCheck);
+  $('clearFound').addEventListener('click', async () => {
+    await clearFound();
+    await renderFoundTable();
+    found = 0; $('foundCount').textContent = 0;
+  });
+
+  // نمایش/مخفی کردن انتخاب نوع آدرس بر اساس حالت اسکن
+  function updateAddrTypeVisibility() {
+    const scanMode = $('scanMode').value;
+    $('addrTypeRow').style.display = scanMode === 'single' ? 'block' : 'none';
+  }
+  $('scanMode').addEventListener('change', updateAddrTypeVisibility);
+  updateAddrTypeVisibility();
+
+  // بارگذاری اولیه یافته‌ها
+  renderFoundTable();
 
 })();
 </script>
