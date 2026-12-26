@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#0b1220;--panel:#131f33;--panel2:#182840;--line:#2a3b55;--txt:#edf3fb;--muted:#a9b8cc;--accent:#f59e0b;--green:#22c55e;--red:#fb7185}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0b1220,#101b2e);color:var(--txt);font-family:Tahoma,Arial,sans-serif;padding:16px;line-height:1.7}
-main{max-width:850px;margin:auto}.head{padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,#172942,#101a2b);margin-bottom:14px}
+main{max-width:880px;margin:auto}.head{padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,#172942,#101a2b);margin-bottom:14px}
 h1{font-size:22px;margin:0 0 6px;color:#ffbf47}h2{font-size:17px;margin:0 0 12px}h3{font-weight:bold}p{margin:6px 0;color:var(--muted);font-size:13px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
 label{display:block;font-size:13px;color:#d6e2f1;margin:10px 0 5px}
@@ -23,34 +23,44 @@ button.danger{background:#5a2532;color:#ffe7eb;border:1px solid #914052}
 .safe{border-right-color:var(--green);background:#12291f;color:#c9f7d8}
 .err{color:#ff9eae}.ok{color:#8de6ad}
 .small{font-size:12px;color:var(--muted)}
-.result{border:1px solid var(--line);background:#0d192a;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.result{border:1px solid var(--line);background:#0d192a;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere;transition:border-color .2s}
 .result strong{color:#ffca68}.pill{display:inline-block;padding:2px 8px;border-radius:20px;background:#263a55;font-size:11px;color:#dceaff}
+.result.has-funds{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.result.has-funds .addr{color:#9cf0b5}
 .hidden{display:none}.footer{text-align:center;color:#8294ad;font-size:11px;padding:14px}
 .chain-title{margin:16px 0 8px;color:#ffca68;font-size:14px}
+.addr{padding:6px 0;word-break:break-all;font-family:monospace}
+.balances{margin-top:8px;min-height:24px}
+.balance-chip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;margin:2px 3px 2px 0;background:#1c2a3f;border:1px solid #354a68;color:#cfe0f5}
+.balance-chip.has{background:#12301f;border-color:var(--green);color:#9cf0b5;font-weight:bold}
+.balance-chip.loading{color:#a9b8cc;opacity:.85}
+.balance-chip.error{background:#2a1418;border-color:#7a2a3a;color:#ffb3c0}
+.progress-wrap{height:6px;background:#0c1728;border:1px solid #2a3b55;border-radius:99px;overflow:hidden;margin:10px 0}
+.progress-bar{height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#22c55e);transition:width .25s}
 </style>
 </head>
 <body>
 <main>
   <header class="head">
-    <div class="pill">نسخه مستقل • مناسب Android / Chrome</div>
+    <div class="pill">نسخه مستقل • بررسی خودکار</div>
     <h1>BIP39 Multi-Chain Explorer</h1>
-    <p>بررسی کیف پول‌های متعلق به خودتان و مشاهده اطلاعات عمومی بلاک‌چین</p>
+    <p>عبارت را وارد کنید؛ اعتبارسنجی، تولید آدرس و بررسی موجودی همه‌چیز خودکار انجام می‌شود.</p>
   </header>
 
   <section class="panel">
-    <h2>۱. بازیابی محلی عبارت آزمایشی / شخصی</h2>
-    <div class="note">امنیت: عبارت بازیابی را فقط روی دستگاه مطمئن خودتان وارد کنید. این صفحه عبارت را به هیچ API یا سروری ارسال نمی‌کند و آن را ذخیره نمی‌کند. برای کیف پول دارای دارایی، استفاده از دستگاه سخت‌افزاری اصلی یا جایگزین سازگار امن‌تر است.</div>
-    <label for="mnemonic">عبارت بازیابی ۱۲ یا ۲۴ کلمه‌ای (فقط در دستگاه خودتان)</label>
-    <textarea id="mnemonic" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="برای آزمایش از عبارت نمونه رسمی BIP39 استفاده کنید؛ عبارت واقعی را در چت یا سایت ناشناس وارد نکنید."></textarea>
+    <h2>۱. عبارت بازیابی</h2>
+    <div class="note">امنیت: عبارت فقط روی دستگاه خودتان پردازش می‌شود و به هیچ سروری ارسال نمی‌شود. برای دارایی واقعی از کیف پول سخت‌افزاری استفاده کنید.</div>
+    <label for="mnemonic">عبارت ۱۲ یا ۲۴ کلمه‌ای</label>
+    <textarea id="mnemonic" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="همین‌که عبارت معتبر وارد شود، آدرس‌ها تولید و موجودی‌ها خودکار بررسی می‌شوند…"></textarea>
     <div class="row">
       <div>
-        <label for="count">تعداد آدرس برای هر شبکه</label>
-        <select id="count"><option value="1">۱ آدرس</option><option value="5" selected>۵ آدرس</option><option value="10">۱۰ آدرس</option><option value="20">۲۰ آدرس</option></select>
+        <label for="count">تعداد آدرس هر شبکه</label>
+        <select id="count"><option value="1">۱</option><option value="5" selected>۵</option><option value="10">۱۰</option><option value="20">۲۰</option></select>
       </div>
       <div>
-        <label for="network">شبکه‌های هدف</label>
+        <label for="network">شبکه‌ها</label>
         <select id="network">
-          <option value="all" selected>همه شبکه‌های پشتیبانی‌شده (EVM + BTC + TRON + Solana)</option>
+          <option value="all" selected>همه (EVM + BTC + TRON + Solana)</option>
           <option value="evm">Ethereum + BNB Chain</option>
           <option value="btc">Bitcoin</option>
           <option value="trx">TRON</option>
@@ -60,27 +70,26 @@ button.danger{background:#5a2532;color:#ffe7eb;border:1px solid #914052}
       <div>
         <label for="btcType">نوع آدرس بیت‌کوین</label>
         <select id="btcType">
-          <option value="segwit" selected>Native SegWit (BIP84) — bech32 (bc1q…)</option>
-          <option value="nested">Nested SegWit (BIP49) — P2SH (3…)</option>
-          <option value="legacy">Legacy (BIP44) — P2PKH (1…)</option>
+          <option value="segwit" selected>Native SegWit (bc1q…)</option>
+          <option value="nested">Nested SegWit (3…)</option>
+          <option value="legacy">Legacy (1…)</option>
         </select>
       </div>
     </div>
-    <button id="derive">اعتبارسنجی و تولید آدرس‌های عمومی</button>
-    <button class="secondary" id="clear">پاک‌کردن ورودی و نتایج</button>
-    <div id="phraseStatus" class="small" aria-live="polite"></div>
+    <div id="phraseStatus" class="small" aria-live="polite" style="margin-top:10px"></div>
+    <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+    <div id="progress" class="small"></div>
+    <button class="secondary" id="clear" style="margin-top:8px">پاک‌کردن همه</button>
   </section>
 
   <section class="panel">
-    <h2>۲. نتیجه مشتق‌سازی محلی</h2>
-    <p>مشتق‌سازی برای Ethereum/BNB Chain، Bitcoin (Legacy/Nested/Native SegWit)، TRON و Solana به‌صورت کامل روی دستگاه انجام می‌شود. هیچ بخشی از عبارت بازیابی ارسال نمی‌شود.</p>
-    <div id="derived"><p class="small">هنوز آدرسی تولید نشده است.</p></div>
+    <h2>۲. آدرس‌ها و موجودی‌ها (خودکار)</h2>
+    <div id="derived"><p class="small">در انتظار ورود عبارت…</p></div>
   </section>
 
   <section class="panel">
-    <h2>۳. بررسی موجودی آدرس عمومی</h2>
-    <p>این بخش فقط آدرس عمومی را به سرویس‌های خواندنی بلاک‌چین می‌فرستد؛ هرگز عبارت بازیابی را ارسال نمی‌کند.</p>
-    <label for="chain">شبکه آدرس</label>
+    <h2>۳. بررسی دستی یک آدرس</h2>
+    <label for="chain">شبکه</label>
     <select id="chain">
       <option value="btc">Bitcoin (BTC)</option>
       <option value="eth">Ethereum (ETH)</option>
@@ -89,50 +98,37 @@ button.danger{background:#5a2532;color:#ffe7eb;border:1px solid #914052}
       <option value="sol">Solana (SOL)</option>
     </select>
     <label for="address">آدرس عمومی</label>
-    <input id="address" dir="ltr" placeholder="آدرس عمومی را وارد کنید">
+    <input id="address" dir="ltr" placeholder="آدرس عمومی">
     <button id="check">بررسی موجودی</button>
     <div id="balanceResult" aria-live="polite"></div>
-    <p class="small">محدودیت: سرویس‌های عمومی ممکن است محدودیت درخواست، قطعی یا محدودیت دسترسی منطقه‌ای داشته باشند. موجودی توکن‌های ERC20/BEP20/SPL کامل پشتیبانی نمی‌شود؛ برای TRON تعداد توکن‌های TRC20 شناسایی می‌شود.</p>
   </section>
 
-  <section class="panel">
-    <h2>۴. اطلاعات و محدودیت‌های نسخه</h2>
-    <ul class="small">
-      <li>عبارت بازیابی فقط در حافظه موقت صفحه پردازش می‌شود و پس از بستن یا پاک‌کردن صفحه از بین می‌رود.</li>
-      <li>مشتق‌سازی EVM (ETH/BNB) از مسیر <code dir="ltr">m/44'/60'/0'/0/i</code>، TRON از <code dir="ltr">m/44'/195'/0'/0/i</code>، Bitcoin از <code dir="ltr">m/44'/0'/0'/0/i</code> (Legacy) یا <code dir="ltr">m/49'/0'/0'/0/i</code> (Nested) یا <code dir="ltr">m/84'/0'/0'/0/i</code> (Native SegWit)، و Solana از <code dir="ltr">m/44'/501'/i'/0'</code> (SLIP-0010 ed25519) انجام می‌شود.</li>
-      <li>برای Solana، هر شماره یک حساب مستقل است؛ ترتیب ایندکس‌ها با Phantom/Solflare هم‌خوان است.</li>
-      <li>کیف‌پول‌های دیگر یا مسیرهای متفاوت ممکن است آدرس دیگری تولید کنند. استفاده از مسیر استاندارد همان کیف‌پول توصیه می‌شود.</li>
-      <li>وجود آدرس یا موجودی به معنی امکان خرج‌کردن نیست؛ خرج‌کردن به کلید خصوصی معتبر و کنترل مالک نیاز دارد.</li>
-      <li>این نسخه ابزار بازیابی آزمایشی است، نه جایگزین کیف پول سخت‌افزاری یا نرم‌افزار رسمی.</li>
-    </ul>
-  </section>
-  <div class="footer">BIP39 Multi-Chain Explorer • فایل مستقل HTML • هیچ عبارت بازیابی را در سایت‌های دیگر وارد نکنید.</div>
+  <div class="footer">BIP39 Multi-Chain Explorer • عبارت بازیابی را در سایت ناشناس وارد نکنید.</div>
 </main>
 
 <script type="module">
 const $ = id => document.getElementById(id);
-let ethersMod = null;
-let nobleEd = null;
-
+let ethersMod = null, nobleEd = null;
 const status = (msg, cls='') => { $('phraseStatus').className = cls; $('phraseStatus').textContent = msg; };
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n === 0 ? '0' : n.toFixed(8).replace(/0+$/,'').replace(/\.$/,''));
 
 async function loadEthers(){
   if(!ethersMod){
-    status('در حال بارگذاری کتابخانه رمزنگاری از CDN…');
+    status('بارگذاری کتابخانه رمزنگاری…');
     ethersMod = await import('https://esm.sh/ethers@6.13.5');
   }
   return ethersMod;
 }
 async function loadNobleEd(){
   if(!nobleEd){
-    status('در حال بارگذاری کتابخانه ed25519…');
+    status('بارگذاری کتابخانه ed25519…');
     nobleEd = await import('https://esm.sh/@noble/ed25519@2.1.0');
   }
   return nobleEd;
 }
 
-/* ---------- Base58 ---------- */
+/* ---------- Base58 / Bech32 ---------- */
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function base58Encode(bytes){
   let n = 0n;
@@ -150,8 +146,6 @@ function base58check(e, bytes){
   payload.set(h2.slice(0, 4), bytes.length);
   return base58Encode(payload);
 }
-
-/* ---------- Bech32 (BIP173) ---------- */
 const BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 function bech32Polymod(values){
   const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
@@ -178,8 +172,7 @@ function bech32CreateChecksum(hrp, data){
   return ret;
 }
 function bech32Encode(hrp, data){
-  const checksum = bech32CreateChecksum(hrp, data);
-  return hrp + "1" + [...data, ...checksum].map(d => BECH32_CHARSET[d]).join("");
+  return hrp + "1" + [...data, ...bech32CreateChecksum(hrp, data)].map(d => BECH32_CHARSET[d]).join("");
 }
 function convertBits(data, fromBits, toBits, pad){
   let acc = 0, bits = 0;
@@ -199,29 +192,21 @@ function segwitAddress(hrp, version, program){
 
 /* ---------- SLIP-0010 ed25519 ---------- */
 async function hmacSha512(keyBytes, dataBytes){
-  const key = await crypto.subtle.importKey(
-    "raw", keyBytes,
-    { name: "HMAC", hash: "SHA-512" },
-    false, ["sign"]
-  );
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, dataBytes));
 }
 async function slip10Ed25519(seed, path){
   const hmacKey = new TextEncoder().encode("ed25519 seed");
   let I = await hmacSha512(hmacKey, seed);
-  let key = I.slice(0, 32);
-  let chainCode = I.slice(32);
-  const segments = path.replace(/^m\/?/, "").split("/").filter(Boolean);
-  for(const seg of segments){
+  let key = I.slice(0, 32), chainCode = I.slice(32);
+  for(const seg of path.replace(/^m\/?/, "").split("/").filter(Boolean)){
     const hardened = seg.endsWith("'");
     const idx = parseInt(seg.replace(/'$/, ""), 10) + (hardened ? 0x80000000 : 0);
     const data = new Uint8Array(37);
-    data[0] = 0x00;
-    data.set(key, 1);
+    data[0] = 0x00; data.set(key, 1);
     new DataView(data.buffer).setUint32(33, idx, false);
     I = await hmacSha512(chainCode, data);
-    key = I.slice(0, 32);
-    chainCode = I.slice(32);
+    key = I.slice(0, 32); chainCode = I.slice(32);
   }
   return key;
 }
@@ -234,101 +219,215 @@ async function deriveAll(phrase, count, network, btcType){
   if(network === 'all' || network === 'evm'){
     for(let i = 0; i < count; i++){
       const path = `m/44'/60'/0'/0/${i}`;
-      const child = e.HDNodeWallet.fromPhrase(phrase, '', path);
-      out.push({ chain: 'evm', i, path, address: child.address });
+      const w = e.HDNodeWallet.fromPhrase(phrase, '', path);
+      out.push({ rid: `evm-${i}`, chain: 'evm', i, path, address: w.address });
     }
   }
-
   if(network === 'all' || network === 'btc'){
     const coin = btcType === 'legacy' ? 44 : btcType === 'nested' ? 49 : 84;
     for(let i = 0; i < count; i++){
       const path = `m/${coin}'/0'/0'/0/${i}`;
-      const child = e.HDNodeWallet.fromPhrase(phrase, '', path);
-      const pub = e.getBytes(child.publicKey);
+      const w = e.HDNodeWallet.fromPhrase(phrase, '', path);
+      const pub = e.getBytes(w.publicKey);
       const h160 = e.getBytes(e.ripemd160(e.sha256(pub)));
       let address;
       if(btcType === 'legacy'){
-        const payload = new Uint8Array(21);
-        payload[0] = 0x00;
-        payload.set(h160, 1);
-        address = base58check(e, payload);
+        const p = new Uint8Array(21); p[0] = 0x00; p.set(h160, 1);
+        address = base58check(e, p);
       } else if(btcType === 'nested'){
-        const script = new Uint8Array(22);
-        script[0] = 0x00; script[1] = 0x14;
-        script.set(h160, 2);
-        const scriptHash = e.getBytes(e.ripemd160(e.sha256(script)));
-        const payload = new Uint8Array(21);
-        payload[0] = 0x05;
-        payload.set(scriptHash, 1);
-        address = base58check(e, payload);
+        const s = new Uint8Array(22); s[0] = 0x00; s[1] = 0x14; s.set(h160, 2);
+        const sh = e.getBytes(e.ripemd160(e.sha256(s)));
+        const p = new Uint8Array(21); p[0] = 0x05; p.set(sh, 1);
+        address = base58check(e, p);
       } else {
         address = segwitAddress('bc', 0, h160);
       }
-      out.push({ chain: 'btc', type: btcType, i, path, address });
+      out.push({ rid: `btc-${i}`, chain: 'btc', type: btcType, i, path, address });
     }
   }
-
   if(network === 'all' || network === 'trx'){
     for(let i = 0; i < count; i++){
       const path = `m/44'/195'/0'/0/${i}`;
-      const child = e.HDNodeWallet.fromPhrase(phrase, '', path);
-      const uncompressed = e.SigningKey.computePublicKey(child.publicKey, false);
-      const pubBytes = e.getBytes(uncompressed).slice(1);
+      const w = e.HDNodeWallet.fromPhrase(phrase, '', path);
+      const u = e.SigningKey.computePublicKey(w.publicKey, false);
+      const pubBytes = e.getBytes(u).slice(1);
       const hash = e.getBytes(e.keccak256(pubBytes)).slice(12);
-      const payload = new Uint8Array(21);
-      payload[0] = 0x41;
-      payload.set(hash, 1);
-      const address = base58check(e, payload);
-      out.push({ chain: 'trx', i, path, address });
+      const p = new Uint8Array(21); p[0] = 0x41; p.set(hash, 1);
+      out.push({ rid: `trx-${i}`, chain: 'trx', i, path, address: base58check(e, p) });
     }
   }
-
   if(network === 'all' || network === 'sol'){
     const ed = await loadNobleEd();
-    const mnemonic = e.Mnemonic.fromPhrase(phrase);
-    const seed = e.getBytes(mnemonic.computeSeed(''));
+    const m = e.Mnemonic.fromPhrase(phrase);
+    const seed = e.getBytes(m.computeSeed(''));
     for(let i = 0; i < count; i++){
       const path = `m/44'/501'/${i}'/0'`;
       const priv = await slip10Ed25519(seed, path);
       const pub = await ed.getPublicKeyAsync(priv);
-      const address = base58Encode(pub);
-      out.push({ chain: 'sol', i, path, address });
+      out.push({ rid: `sol-${i}`, chain: 'sol', i, path, address: base58Encode(pub) });
     }
   }
-
   return out;
 }
 
-/* ---------- Rendering ---------- */
-const CHAIN_LABELS = {
-  evm: 'Ethereum / BNB Chain',
-  btc: 'Bitcoin',
-  trx: 'TRON',
-  sol: 'Solana'
+/* ---------- Network ---------- */
+function fetchWithTimeout(url, opts={}, ms=12000){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t));
+}
+const RPC = {
+  eth: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com', 'https://1rpc.io/eth'],
+  bsc: ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.binance.org', 'https://1rpc.io/bnb'],
+  sol: ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com']
 };
+async function rpcCall(urls, body){
+  let lastErr;
+  for(const url of urls){
+    try {
+      const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      if(d.error) throw new Error(d.error.message || 'RPC error');
+      return d;
+    } catch(err){ lastErr = err; }
+  }
+  throw lastErr || new Error('همه RPCها ناموفق بودند.');
+}
+
+async function btcBalance(addr){
+  try {
+    const r = await fetchWithTimeout('https://mempool.space/api/address/' + encodeURIComponent(addr));
+    if(!r.ok) throw new Error('mempool');
+    const d = await r.json();
+    const funded = d.chain_stats.funded_txo_sum + d.mempool_stats.funded_txo_sum;
+    const spent = d.chain_stats.spent_txo_sum + d.mempool_stats.spent_txo_sum;
+    return (funded - spent) / 1e8;
+  } catch(_) {
+    const r = await fetchWithTimeout('https://blockchain.info/q/addressbalance/' + encodeURIComponent(addr) + '?confirmations=0');
+    if(!r.ok) throw new Error('سرویس بیت‌کوین پاسخ نداد.');
+    return Number(await r.text()) / 1e8;
+  }
+}
+async function evmBalance(addr, chain){
+  const d = await rpcCall(RPC[chain], { jsonrpc: '2.0', method: 'eth_getBalance', params: [addr, 'latest'], id: 1 });
+  return Number(BigInt(d.result)) / 1e18;
+}
+async function trxBalance(addr){
+  const r = await fetchWithTimeout('https://api.trongrid.io/v1/accounts/' + encodeURIComponent(addr));
+  if(!r.ok) throw new Error('سرویس TRON پاسخ نداد.');
+  const d = await r.json();
+  return (d.data?.[0]?.balance ?? 0) / 1e6;
+}
+async function solBalance(addr){
+  const d = await rpcCall(RPC.sol, { jsonrpc: '2.0', id: 1, method: 'getBalance', params: [addr] });
+  return d.result.value / 1e9;
+}
+
+/* ---------- Balance checking for all ---------- */
+async function checkOne(r){
+  const parts = [];
+  try {
+    if(r.chain === 'btc'){
+      const v = await btcBalance(r.address);
+      parts.push({ label: 'BTC', value: v, has: v > 0 });
+    } else if(r.chain === 'evm'){
+      const [eth, bnb] = await Promise.all([evmBalance(r.address, 'eth'), evmBalance(r.address, 'bsc')]);
+      parts.push({ label: 'ETH', value: eth, has: eth > 0 });
+      parts.push({ label: 'BNB', value: bnb, has: bnb > 0 });
+    } else if(r.chain === 'trx'){
+      const v = await trxBalance(r.address);
+      parts.push({ label: 'TRX', value: v, has: v > 0 });
+    } else if(r.chain === 'sol'){
+      const v = await solBalance(r.address);
+      parts.push({ label: 'SOL', value: v, has: v > 0 });
+    }
+  } catch(err){
+    return { error: err.message || 'خطای بررسی' };
+  }
+  return { parts };
+}
+
+async function runPool(items, worker, concurrency){
+  let idx = 0;
+  const runners = [];
+  for(let k = 0; k < concurrency; k++){
+    runners.push((async () => {
+      while(idx < items.length){
+        const item = items[idx++];
+        await worker(item);
+      }
+    })());
+  }
+  await Promise.all(runners);
+}
+
+let runId = 0;
+
+async function checkAllBalances(results, myRun){
+  const total = results.length;
+  let done = 0;
+  const setProg = () => {
+    $('progress').textContent = `بررسی موجودی: ${done} از ${total}`;
+    $('progressBar').style.width = total ? (done / total * 100) + '%' : '0%';
+  };
+  setProg();
+
+  await runPool(results, async (r) => {
+    if(myRun !== runId) return;
+    const res = await checkOne(r);
+    if(myRun !== runId) return;
+
+    const slot = document.querySelector(`[data-balance="${r.rid}"]`);
+    const card = document.querySelector(`[data-card="${r.rid}"]`);
+    if(slot){
+      if(res.error){
+        slot.innerHTML = `<span class="balance-chip error">خطا: ${esc(res.error)}</span>`;
+      } else {
+        const hasFunds = res.parts.some(p => p.has);
+        slot.innerHTML = res.parts.map(p =>
+          `<span class="balance-chip ${p.has ? 'has' : ''}">${p.label}: ${fmt(p.value)}${p.has ? ' ✓' : ''}</span>`
+        ).join('');
+        if(card && hasFunds) card.classList.add('has-funds');
+      }
+    }
+    done++;
+    setProg();
+  }, 4);
+
+  if(myRun === runId){
+    $('progress').textContent = total ? `بررسی کامل شد (${total} آدرس).` : '';
+    $('progressBar').style.width = total ? '100%' : '0%';
+  }
+}
+
+/* ---------- Rendering ---------- */
+const CHAIN_LABELS = { evm: 'Ethereum / BNB Chain', btc: 'Bitcoin', trx: 'TRON', sol: 'Solana' };
 
 function renderResults(results){
   if(!results.length) return '<p class="small">آدرسی تولید نشد.</p>';
   const groups = {};
   for(const r of results) (groups[r.chain] = groups[r.chain] || []).push(r);
-  let html = `<div class="note safe">عبارت معتبر است. عبارت بازیابی به هیچ سروری ارسال نشد و آدرس‌های عمومی به‌صورت محلی ساخته شدند.</div>`;
-  for(const chain of ['evm','btc','trx','sol']){
+
+  let html = `<div class="note safe">عبارت معتبر است. آدرس‌ها محلی ساخته شدند و موجودی‌ها خودکار در حال بررسی هستند.</div>`;
+  for(const chain of ['evm', 'btc', 'trx', 'sol']){
     if(!groups[chain]) continue;
     html += `<h3 class="chain-title">${CHAIN_LABELS[chain]}</h3>`;
     for(const r of groups[chain]){
-      const extra = r.chain === 'btc'
-        ? (r.type === 'segwit' ? 'bech32' : r.type === 'nested' ? 'P2SH-SegWit' : 'Legacy') + ' • '
+      const typeLabel = r.chain === 'btc'
+        ? (r.type === 'segwit' ? 'bech32 • ' : r.type === 'nested' ? 'P2SH-SegWit • ' : 'Legacy • ')
         : '';
-      html += `<div class="result">`;
-      html += `<strong dir="ltr">${esc(extra + r.path)}</strong>`;
-      html += `<div dir="ltr" style="padding:6px 0;word-break:break-all">${esc(r.address)}</div>`;
+      html += `<div class="result" data-card="${r.rid}">`;
+      html += `<strong dir="ltr">${esc(typeLabel + r.path)}</strong>`;
+      html += `<div class="addr" dir="ltr">${esc(r.address)}</div>`;
+      html += `<div class="balances" data-balance="${r.rid}"><span class="balance-chip loading">در حال بررسی…</span></div>`;
       html += `<div class="row">`;
       html += `<button class="secondary" data-copy="${esc(r.address)}">کپی آدرس</button>`;
       if(r.chain === 'evm'){
-        html += `<button data-use="${esc(r.address)}" data-chain="eth">بررسی ETH</button>`;
-        html += `<button class="secondary" data-use="${esc(r.address)}" data-chain="bsc">بررسی BNB</button>`;
+        html += `<button class="secondary" data-use="${esc(r.address)}" data-chain="eth">بررسی دستی ETH</button>`;
+        html += `<button class="secondary" data-use="${esc(r.address)}" data-chain="bsc">بررسی دستی BNB</button>`;
       } else {
-        html += `<button data-use="${esc(r.address)}" data-chain="${r.chain}">بررسی موجودی</button>`;
+        html += `<button class="secondary" data-use="${esc(r.address)}" data-chain="${r.chain}">بررسی دستی</button>`;
       }
       html += `</div></div>`;
     }
@@ -341,9 +440,8 @@ function bindResultButtons(){
     b.onclick = async () => {
       try {
         await navigator.clipboard.writeText(b.dataset.copy);
-        const old = b.textContent;
-        b.textContent = '✓ کپی شد';
-        setTimeout(() => b.textContent = old, 1500);
+        const old = b.textContent; b.textContent = '✓ کپی شد';
+        setTimeout(() => b.textContent = old, 1400);
       } catch { b.textContent = 'خطا در کپی'; }
     };
   });
@@ -353,136 +451,105 @@ function bindResultButtons(){
       $('chain').value = b.dataset.chain;
       $('balanceResult').innerHTML = '';
       $('address').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      $('check').focus();
     };
   });
 }
 
-/* ---------- RPC ---------- */
-const RPC_LIST = {
-  eth: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com', 'https://1rpc.io/eth'],
-  bsc: ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.binance.org', 'https://1rpc.io/bnb'],
-  sol: ['https://api.mainnet-beta.solana.com']
-};
+/* ---------- Auto pipeline ---------- */
+const normalize = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
-async function rpcCall(urls, body){
-  let lastErr;
-  for(const url of urls){
-    try {
-      const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      if(!r.ok) throw new Error(`HTTP ${r.status}`);
-      const d = await r.json();
-      if(d.error) throw new Error(d.error.message || 'RPC error');
-      return d;
-    } catch(err){ lastErr = err; }
+async function autoRun(){
+  const phrase = normalize($('mnemonic').value);
+  if(!phrase){
+    status('در انتظار ورود عبارت…');
+    $('derived').innerHTML = '<p class="small">در انتظار ورود عبارت…</p>';
+    $('progress').textContent = ''; $('progressBar').style.width = '0%';
+    return;
   }
-  throw lastErr || new Error('همه RPCها ناموفق بودند.');
-}
-
-/* ---------- Balance check ---------- */
-async function checkBalance(a, c){
-  if(c === 'btc'){
-    if(!/^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(a))
-      throw Error('قالب آدرس بیت‌کوین معتبر نیست.');
-    const r = await fetch('https://mempool.space/api/address/' + encodeURIComponent(a));
-    if(!r.ok) throw Error('سرویس بیت‌کوین پاسخ نداد.');
-    const d = await r.json();
-    const funded = d.chain_stats.funded_txo_sum + d.mempool_stats.funded_txo_sum;
-    const spent = d.chain_stats.spent_txo_sum + d.mempool_stats.spent_txo_sum;
-    return `موجودی تقریبی: ${((funded - spent) / 1e8).toFixed(8)} BTC<br>تراکنش‌های تأییدشده: ${d.chain_stats.tx_count}`;
+  const words = phrase.split(' ').length;
+  if(![12, 24].includes(words)){
+    status(`تعداد کلمات باید ۱۲ یا ۲۴ باشد (اکنون ${words} کلمه).`);
+    $('derived').innerHTML = '<p class="small">عبارت کامل نیست.</p>';
+    return;
   }
 
-  if(c === 'eth' || c === 'bsc'){
-    if(!/^0x[a-fA-F0-9]{40}$/.test(a))
-      throw Error('قالب آدرس EVM معتبر نیست.');
-    const d = await rpcCall(RPC_LIST[c], {
-      jsonrpc: '2.0', method: 'eth_getBalance', params: [a, 'latest'], id: 1
-    });
-    const val = Number(BigInt(d.result)) / 1e18;
-    return `موجودی کوین بومی: ${val.toFixed(8)} ${c === 'eth' ? 'ETH' : 'BNB'}<br>این بررسی موجودی توکن‌ها را شامل نمی‌شود.`;
+  let e;
+  try { e = await loadEthers(); } catch(err){
+    status('خطا در بارگذاری کتابخانه: ' + (err?.message || '') , 'err');
+    return;
+  }
+  try { e.Mnemonic.fromPhrase(phrase); }
+  catch(_) {
+    status('عبارت از نظر واژه‌ها یا Checksum معتبر نیست.', 'err');
+    $('derived').innerHTML = '<p class="small">عبارت نامعتبر است.</p>';
+    $('progress').textContent = ''; $('progressBar').style.width = '0%';
+    return;
   }
 
-  if(c === 'trx'){
-    if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a))
-      throw Error('قالب آدرس TRON معتبر نیست.');
-    const r = await fetch('https://api.trongrid.io/v1/accounts/' + encodeURIComponent(a));
-    if(!r.ok) throw Error('سرویس TRON پاسخ نداد یا محدودیت دسترسی دارد.');
-    const d = await r.json();
-    const acc = d.data?.[0];
-    const sun = acc?.balance ?? 0;
-    let msg = `موجودی کوین بومی: ${(sun / 1e6).toFixed(6)} TRX`;
-    if(acc?.trc20 && acc.trc20.length){
-      msg += `<br><span class="small">توکن‌های TRC20 شناسایی‌شده: ${acc.trc20.length} مورد</span>`;
-    }
-    return msg;
-  }
+  const myRun = ++runId;
+  status('عبارت معتبر است. تولید آدرس‌ها…', 'ok');
 
-  if(c === 'sol'){
-    if(a.length < 32 || a.length > 44)
-      throw Error('طول آدرس Solana معتبر به نظر نمی‌رسد.');
-    const d = await rpcCall(RPC_LIST.sol, {
-      jsonrpc: '2.0', id: 1, method: 'getBalance', params: [a]
-    });
-    return `موجودی کوین بومی: ${(d.result.value / 1e9).toFixed(9)} SOL<br>این بررسی موجودی توکن‌های SPL را شامل نمی‌شود.`;
-  }
-
-  throw Error('شبکه پشتیبانی نمی‌شود.');
-}
-
-/* ---------- Handlers ---------- */
-$('derive').addEventListener('click', async () => {
-  const phrase = $('mnemonic').value.trim().toLowerCase().replace(/\s+/g, ' ');
-  $('derived').innerHTML = '';
-  if(!phrase){ status('ابتدا عبارت بازیابی را وارد کنید.', 'err'); return; }
-  if(![12, 24].includes(phrase.split(' ').length)){
-    status('این نسخه فقط عبارت ۱۲ یا ۲۴ کلمه‌ای را می‌پذیرد.', 'err'); return;
-  }
-  const btn = $('derive');
-  const oldText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'در حال پردازش…';
   try {
-    const e = await loadEthers();
-    try { e.Mnemonic.fromPhrase(phrase); }
-    catch(_) { status('عبارت از نظر واژه‌ها یا Checksum معتبر نیست.', 'err'); return; }
-    status('عبارت معتبر است. در حال تولید آدرس‌های عمومی به‌صورت محلی…', 'ok');
     const count = Number($('count').value);
     const network = $('network').value;
     const btcType = $('btcType').value;
     const results = await deriveAll(phrase, count, network, btcType);
+    if(myRun !== runId) return;
+
     $('derived').innerHTML = renderResults(results);
     bindResultButtons();
-    status('تولید آدرس‌ها انجام شد. هیچ داده‌ای از عبارت بازیابی از دستگاه خارج نشد.', 'ok');
+    status('آدرس‌ها ساخته شدند. بررسی خودکار موجودی آغاز شد…', 'ok');
+
+    await checkAllBalances(results, myRun);
+    if(myRun !== runId) return;
+    status('همه مراحل خودکار انجام شد. آدرس‌های دارای دارایی با حاشیه سبز مشخص شده‌اند.', 'ok');
   } catch(err){
-    status('خطا در بارگذاری کتابخانه یا پردازش: ' + (err?.message || 'خطای نامشخص') + '. اتصال اینترنت و دسترسی به CDN را بررسی کنید.', 'err');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = oldText;
+    if(myRun !== runId) return;
+    status('خطا در پردازش: ' + (err?.message || 'خطای نامشخص'), 'err');
   }
-});
+}
+
+/* ---------- Debounced auto-trigger ---------- */
+let debounceTimer = null;
+function scheduleAutoRun(delay = 650){
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => { autoRun().catch(console.error); }, delay);
+}
+
+$('mnemonic').addEventListener('input', () => scheduleAutoRun(650));
+$('count').addEventListener('change', () => scheduleAutoRun(50));
+$('network').addEventListener('change', () => scheduleAutoRun(50));
+$('btcType').addEventListener('change', () => scheduleAutoRun(50));
 
 $('clear').addEventListener('click', () => {
+  runId++;
+  clearTimeout(debounceTimer);
   $('mnemonic').value = '';
-  $('derived').innerHTML = '<p class="small">نتایج پاک شدند.</p>';
+  $('derived').innerHTML = '<p class="small">در انتظار ورود عبارت…</p>';
   $('balanceResult').innerHTML = '';
   $('address').value = '';
-  status('ورودی و نتایج از صفحه پاک شدند.');
+  $('progress').textContent = '';
+  $('progressBar').style.width = '0%';
+  status('پاک شد.');
 });
 
-$('check').addEventListener('click', async () => {
+/* ---------- Manual check ---------- */
+async function checkManual(){
   const a = $('address').value.trim(), c = $('chain').value;
-  $('balanceResult').innerHTML = '<p class="small">در حال بررسی آدرس عمومی…</p>';
+  $('balanceResult').innerHTML = '<p class="small">در حال بررسی…</p>';
   try {
-    const msg = await checkBalance(a, c);
-    $('balanceResult').innerHTML = `<div class="result"><strong>نتیجه بررسی</strong><p>${msg}</p><p class="small">اطلاعات از سرویس عمومی شبکه دریافت شده و ممکن است با تأخیر یا محدودیت همراه باشد.</p></div>`;
-  } catch(e){
-    $('balanceResult').innerHTML = `<div class="result err">${esc(e.message || 'خطا در بررسی آدرس')}</div>`;
+    let v, unit;
+    if(c === 'btc'){ v = await btcBalance(a); unit = 'BTC'; }
+    else if(c === 'eth'){ v = await evmBalance(a, 'eth'); unit = 'ETH'; }
+    else if(c === 'bsc'){ v = await evmBalance(a, 'bsc'); unit = 'BNB'; }
+    else if(c === 'trx'){ v = await trxBalance(a); unit = 'TRX'; }
+    else if(c === 'sol'){ v = await solBalance(a); unit = 'SOL'; }
+    $('balanceResult').innerHTML = `<div class="result"><strong>موجودی: ${fmt(v)} ${unit}</strong><p class="small">داده از سرویس عمومی شبکه؛ ممکن است با تأخیر باشد.</p></div>`;
+  } catch(err){
+    $('balanceResult').innerHTML = `<div class="result err">${esc(err.message || 'خطا')}</div>`;
   }
-});
+}
+$('check').addEventListener('click', checkManual);
 </script>
 </body>
 </html>
